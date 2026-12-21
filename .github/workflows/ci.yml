@@ -1,0 +1,166 @@
+name: CI
+
+on:
+  pull_request:
+  workflow_dispatch:
+  push:
+    branches: [main]
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+permissions:
+  contents: read
+
+env:
+  WURDA_TAG: "v0.4.1"
+
+jobs:
+  checks:
+    name: Hygiene and Generated Files
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Check for tracker ids and personal names
+        run: |
+          # The patterns are split with '' so this file does not match itself.
+          pattern='\bS''F-[0-9]+\b|\bAndre''w\b'
+          if git grep -nIE "$pattern" -- .; then
+            echo "::error::Tracked files contain Linear ticket ids or personal names. Remove them before merging." >&2
+            exit 1
+          fi
+
+      - name: Setup Node.js 22
+        uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
+        with:
+          node-version: 22
+
+      - name: Check generated Models.swift and wurda_ffi.swift
+        run: |
+          node scripts/generate-models.mjs --check
+          curl --fail --location --silent --show-error \
+            "https://raw.githubusercontent.com/andskur/wurda/${WURDA_TAG}/swift/generated/wurda_ffi.swift" \
+            --output /tmp/upstream_wurda_ffi.swift
+          diff -u /tmp/upstream_wurda_ffi.swift Sources/Wurda/wurda_ffi.swift
+
+  swift-and-demo:
+    name: Swift Package, Conformance, and Demo Builds
+    runs-on: xcode-27
+    timeout-minutes: 35
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Check Xcode and SDK versions
+        run: |
+          xcodebuild -version
+          xcodebuild -showsdks
+
+      - name: Setup Node.js 22
+        uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
+        with:
+          node-version: 22
+
+      - name: Fetch signed data packs
+        run: ./scripts/fetch-packs.sh
+
+      - name: Fetch conformance vectors and build fixture pack from released wurda CLI
+        run: |
+          mkdir -p /tmp/wurda-ci/bin /tmp/wurda-ci/src
+          curl --fail --location --silent --show-error \
+            "https://github.com/andskur/wurda/releases/download/${WURDA_TAG}/wurda-aarch64-apple-darwin.tar.xz" \
+            --output /tmp/wurda-ci/wurda.tar.xz
+          tar -xf /tmp/wurda-ci/wurda.tar.xz -C /tmp/wurda-ci/bin
+          WURDA_BIN="$(find /tmp/wurda-ci/bin -name wurda -type f | head -n 1)"
+          chmod +x "${WURDA_BIN}"
+          curl --fail --location --silent --show-error \
+            "https://github.com/andskur/wurda/archive/refs/tags/${WURDA_TAG}.tar.gz" \
+            --output /tmp/wurda-ci/wurda-src.tar.gz
+          tar -xf /tmp/wurda-ci/wurda-src.tar.gz -C /tmp/wurda-ci/src
+          WURDA_SRC="$(find /tmp/wurda-ci/src -maxdepth 1 -type d -name 'wurda-*' | head -n 1)"
+          node "${WURDA_SRC}/wasm/tests/build-fixture.mjs" "${WURDA_BIN}" /tmp/wurda-ci/fixture.wpk
+          echo "WURDA_VECTORS_DIR=${WURDA_SRC}/tests/vectors" >> "$GITHUB_ENV"
+          echo "WURDA_FIXTURE_PACK=/tmp/wurda-ci/fixture.wpk" >> "$GITHUB_ENV"
+
+      - name: Build and test Swift package (real packs and conformance vectors)
+        env:
+          CI: "true"
+        run: |
+          swift build
+          swift test
+
+      - name: Build WurdaDemo for macOS
+        run: |
+          xcodebuild build \
+            -project Example/WurdaDemo/WurdaDemo.xcodeproj \
+            -scheme WurdaDemo \
+            -destination "platform=macOS" \
+            CODE_SIGNING_ALLOWED=NO
+
+      - name: Test WurdaDemo on iPhone Simulator
+        run: |
+          sim_id=$(xcrun simctl list devices available -j | python3 -c '
+          import json, sys
+          data = json.load(sys.stdin)["devices"]
+          for rt, devs in sorted(data.items(), reverse=True):
+              if "iOS" not in rt:
+                  continue
+              for d in devs:
+                  if d.get("isAvailable") and "iPhone" in d.get("name", ""):
+                      print(d["udid"])
+                      sys.exit(0)
+          sys.exit(1)
+          ')
+          echo "Using iPhone simulator UDID: ${sim_id}"
+          xcodebuild test \
+            -project Example/WurdaDemo/WurdaDemo.xcodeproj \
+            -scheme WurdaDemo \
+            -destination "platform=iOS Simulator,id=${sim_id}" \
+            CODE_SIGNING_ALLOWED=NO
+
+      - name: Build WurdaDemoWatch for watchOS Simulator and device
+        run: |
+          if xcodebuild -showsdks | grep -q 'watchsimulator27'; then
+            watch_id=$(xcrun simctl list devices available -j | python3 -c '
+          import json, sys
+          data = json.load(sys.stdin)["devices"]
+          for rt, devs in sorted(data.items(), reverse=True):
+              if "watchOS-27" not in rt and "watchOS 27" not in rt:
+                  continue
+              for d in devs:
+                  if d.get("isAvailable"):
+                      print(d["udid"])
+                      sys.exit(0)
+          ' || true)
+            if [[ -n "${watch_id}" ]]; then
+              echo "Using watchOS simulator UDID: ${watch_id}"
+              DEST="platform=watchOS Simulator,id=${watch_id}"
+            else
+              echo "No watchOS 27 simulator device runtime found; using generic watchOS Simulator destination."
+              DEST="generic/platform=watchOS Simulator"
+            fi
+            xcodebuild build \
+              -project Example/WurdaDemo/WurdaDemo.xcodeproj \
+              -scheme WurdaDemoWatch \
+              -destination "${DEST}" \
+              CODE_SIGNING_ALLOWED=NO
+          else
+            echo "watchOS 27 simulator SDK not present on this runner; skipping watchOS Simulator build."
+          fi
+          if xcodebuild -showsdks | grep -q 'watchos27'; then
+            xcodebuild build \
+              -project Example/WurdaDemo/WurdaDemo.xcodeproj \
+              -scheme WurdaDemoWatch \
+              -destination "generic/platform=watchOS" \
+              CODE_SIGNING_ALLOWED=NO
+          else
+            echo "watchOS 27 device SDK not present on this runner; skipping generic watchOS device build."
+          fi

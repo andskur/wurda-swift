@@ -1,0 +1,325 @@
+import Foundation
+
+/// Verification policy when opening packs from local file URLs.
+public enum Verification: Sendable {
+    /// Require and verify a sibling `.minisig` file against the built-in release key
+    /// before opening the pack with hash checks enabled.
+    case signed
+    /// Allow opening an unsigned pack with a printed warning to stderr.
+    /// Intended for local development only.
+    case developmentOnly
+}
+
+/// Thread-safe, immutable Swift facade over the Wurda Rust core.
+///
+/// Every operation delegates straight to Rust. No linguistic rules, limits, labels,
+/// or error codes are invented in Swift.
+public final class Wurda: Sendable {
+    private let core: WurdaCore
+    private static let decoder = JSONDecoder()
+    private static let encoder = JSONEncoder()
+
+    /// Opens a `Wurda` instance from local pack file URLs.
+    ///
+    /// When `verify` is `.signed` (the default), each pack must have a sibling
+    /// `<filename>.minisig` file that verifies against the built-in release public key
+    /// before `Core::open` runs with hash checks enabled. A missing or invalid signature
+    /// throws a `WurdaError` with code `.signature`.
+    ///
+    /// When `verify` is `.developmentOnly`, unsigned packs may open with a warning
+    /// printed to stderr.
+    public convenience init(
+        lexicon: URL,
+        inscriptions: URL? = nil,
+        verify: Verification = .signed
+    ) throws {
+        let lexiconData = try Self.loadAndVerifyPack(at: lexicon, verify: verify)
+        let inscriptionsData: Data?
+        if let inscriptionsURL = inscriptions {
+            inscriptionsData = try Self.loadAndVerifyPack(at: inscriptionsURL, verify: verify)
+        } else {
+            inscriptionsData = nil
+        }
+        try self.init(packs: [lexiconData], inscriptions: inscriptionsData)
+    }
+
+    /// Opens a `Wurda` instance from raw pack bytes.
+    ///
+    /// This initializer verifies internal pack hashes only. When loading packs from
+    /// files or the network, callers must verify detached `.minisig` signatures first
+    /// using `Wurda.verifyPack(_:signature:)` or
+    /// `Wurda.verifyRelease(manifest:manifestSig:pack:packSig:)`.
+    public init(packs: [Data], inscriptions: Data? = nil) throws {
+        do {
+            self.core = try WurdaCore.open(packs: packs, inscriptionsPack: inscriptions)
+        } catch let error as WurdaFfiError {
+            switch error {
+            case .Envelope(let envelopeJSON):
+                if let envelope = try? Self.decoder.decode(RawEnvelope<JSONValue>.self, from: Data(envelopeJSON.utf8)),
+                   let wurdaError = envelope.error {
+                    throw wurdaError
+                }
+                throw WurdaError(
+                    code: .pack,
+                    message: envelopeJSON,
+                    details: Self.emptyDetails()
+                )
+            }
+        }
+    }
+
+    /// Invokes any Rust operation with a JSON request string and returns the raw
+    /// canonical CLI `--json` envelope string.
+    public func json(_ op: String, _ request: String = "{}") -> String {
+        core.call(op: op, requestJson: request)
+    }
+
+    /// Returns engine versions, loaded packs, licences, attribution, and warnings.
+    public func info() throws -> InfoResult {
+        try callNoArg("info")
+    }
+
+    /// Lists all scripts in the loaded Alphabet rule pack.
+    public func scripts() throws -> [ScriptSummary] {
+        try callNoArg("scripts")
+    }
+
+    /// Lists all language-to-script pairings in the loaded Alphabet rule pack.
+    public func pairings() throws -> [PairingSummary] {
+        try callNoArg("pairings")
+    }
+
+    /// Lists pairings alongside phonology, orthography, and transliteration profiles.
+    public func profiles() throws -> ProfilesResult {
+        try callNoArg("profiles")
+    }
+
+    /// Searches headwords, inflected forms, and English glosses.
+    public func search(_ request: SearchRequest) throws -> SearchResult {
+        try callEncoded("search", request)
+    }
+
+    /// Looks up an entry by stable ID or headword lemma.
+    public func entry(_ request: EntryRequest) throws -> EntryResult {
+        try callEncoded("entry", request)
+    }
+
+    /// Walks bounded etymology, cognate, and descendant links from an entry ID.
+    public func etymology(_ request: EtymologyRequest) throws -> EtymologyResult {
+        try callEncoded("etymology", request)
+    }
+
+    /// Returns stored paradigm forms in slot order for an entry ID.
+    public func paradigm(_ request: ParadigmRequest) throws -> ParadigmResult {
+        try callEncoded("forms", request)
+    }
+
+    /// Convenience overload returning paradigm forms for an entry ID string.
+    public func paradigm(_ id: String) throws -> ParadigmResult {
+        try paradigm(ParadigmRequest(id: id))
+    }
+
+    /// Analyses an inflected form using the pack form index first, then Morphology.
+    public func analyse(_ request: AnalyseRequest) throws -> AnalyseResult {
+        try callEncoded("analyse", request)
+    }
+
+    /// Renders text or a lexicon entry ID into runes with alternatives and trace.
+    public func write(_ request: WriteRequest) throws -> WriteResult {
+        try callEncoded("write", request)
+    }
+
+    /// Reads runes into transliteration and ranked candidate readings.
+    public func read(_ request: ReadRequest) throws -> ReadResult {
+        try callEncoded("read", request)
+    }
+
+    /// Transliterates between runes and Latin script notation.
+    public func transliterate(_ request: TranslitRequest) throws -> TranslitResult {
+        try callEncoded("translit", request)
+    }
+
+    /// Finds lexicon lemmas that alliterate with the query word.
+    public func alliterate(_ request: AlliterateRequest) throws -> AlliterateResult {
+        try callEncoded("alliterate", request)
+    }
+
+    /// Finds lexicon lemmas that rhyme with the query word.
+    public func rhyme(_ request: RhymeRequest) throws -> RhymeResult {
+        try callEncoded("rhyme", request)
+    }
+
+    /// Returns accepted attesting inscriptions for an entry ID or headword lemma.
+    public func attestations(_ idOrLemma: String) throws -> AttestsResult {
+        try callEncoded("attests", idOrLemma)
+    }
+
+    /// Returns full details for an inscription by stable ID, signum, Rundata signum, or alternate signum.
+    public func inscription(_ idOrSignum: String) throws -> InscriptionResult {
+        try callEncoded("inscription", idOrSignum)
+    }
+
+    /// Lists summary metadata for every inscription in the loaded inscriptions pack.
+    public func inscriptions() throws -> InscriptionsListResult {
+        try callNoArg("inscriptions")
+    }
+
+    /// Builds a dithematic Proto-Germanic personal name from two elements.
+    public func buildName(_ request: NameRequest) throws -> NameResult {
+        try callEncoded("build_name", request)
+    }
+
+    /// Lists attested first and second name elements from the loaded lexicon pack.
+    public func nameElements(_ language: String? = nil) throws -> NameElementsResult {
+        if let language {
+            return try callEncoded("name_elements", ["language": language])
+        }
+        return try callNoArg("name_elements")
+    }
+
+    /// Verifies a release manifest, its `.minisig`, a `.wpk` pack, and its `.minisig`
+    /// against the built-in Ed25519 release public key.
+    public static func verifyRelease(
+        manifest: Data,
+        manifestSig: String,
+        pack: Data,
+        packSig: String
+    ) throws -> VerifyReleaseResult {
+        let raw = ffiVerifyRelease(
+            manifest: manifest,
+            manifestSig: manifestSig,
+            pack: pack,
+            packSig: packSig
+        )
+        return try decodeEnvelope(raw)
+    }
+
+    /// Verifies a single `.wpk` pack and its detached `.minisig` signature against
+    /// the built-in Ed25519 release public key.
+    public static func verifyPack(_ pack: Data, signature: String) throws -> VerifyPackResult {
+        let raw = ffiVerifyPack(pack: pack, packSig: signature)
+        return try decodeEnvelope(raw)
+    }
+
+    // MARK: - Private helpers
+
+    private func callNoArg<ResultType: Decodable>(_ op: String) throws -> ResultType {
+        try Self.decodeEnvelope(json(op, "{}"))
+    }
+
+    private func callEncoded<Req: Encodable, ResultType: Decodable>(
+        _ op: String,
+        _ request: Req
+    ) throws -> ResultType {
+        let data = try Self.encoder.encode(request)
+        guard let rawRequest = String(data: data, encoding: .utf8) else {
+            throw WurdaError(
+                code: .invalidInput,
+                message: "failed to encode request as UTF-8",
+                details: Self.emptyDetails()
+            )
+        }
+        return try Self.decodeEnvelope(json(op, rawRequest))
+    }
+
+    private static func decodeEnvelope<ResultType: Decodable>(_ raw: String) throws -> ResultType {
+        let envelope = try decoder.decode(RawEnvelope<ResultType>.self, from: Data(raw.utf8))
+        if envelope.ok, let result = envelope.result {
+            return result
+        }
+        if let err = envelope.error {
+            throw err
+        }
+        throw WurdaError(
+            code: .invalidInput,
+            message: "malformed response envelope",
+            details: emptyDetails()
+        )
+    }
+
+    private static func loadAndVerifyPack(at url: URL, verify: Verification) throws -> Data {
+        let data: Data
+        do {
+            data = try Data(contentsOf: url)
+        } catch {
+            throw WurdaError(
+                code: .pack,
+                message: "failed to read pack '\(url.path)': \(error.localizedDescription)",
+                details: emptyDetails()
+            )
+        }
+
+        let sigURL = URL(fileURLWithPath: url.path + ".minisig")
+        let sigExists = FileManager.default.fileExists(atPath: sigURL.path)
+
+        switch verify {
+        case .signed:
+            guard sigExists else {
+                throw WurdaError(
+                    code: .signature,
+                    message: "missing signature file '\(sigURL.lastPathComponent)' for pack '\(url.lastPathComponent)'",
+                    details: emptyDetails()
+                )
+            }
+            let sigText: String
+            do {
+                sigText = try String(contentsOf: sigURL, encoding: .utf8)
+            } catch {
+                throw WurdaError(
+                    code: .signature,
+                    message: "failed to read signature file '\(sigURL.lastPathComponent)': \(error.localizedDescription)",
+                    details: emptyDetails()
+                )
+            }
+            _ = try verifyPack(data, signature: sigText)
+        case .developmentOnly:
+            if sigExists, let sigText = try? String(contentsOf: sigURL, encoding: .utf8) {
+                _ = try verifyPack(data, signature: sigText)
+            } else {
+                let message = "warning: unsigned pack '\(url.path)' loaded without .minisig signature\n"
+                if let msgData = message.data(using: .utf8) {
+                    FileHandle.standardError.write(msgData)
+                }
+            }
+        }
+
+        return data
+    }
+
+    private static func emptyDetails() -> ErrorDetails {
+        ErrorDetails(
+            packCode: nil,
+            field: nil,
+            limit: nil,
+            id: nil,
+            character: nil,
+            sound: nil,
+            profile: nil,
+            span: nil,
+            candidates: nil,
+            detail: nil
+        )
+    }
+}
+
+private func ffiVerifyPack(pack: Data, packSig: String) -> String {
+    verifyPack(pack: pack, packSig: packSig)
+}
+
+private func ffiVerifyRelease(
+    manifest: Data,
+    manifestSig: String,
+    pack: Data,
+    packSig: String
+) -> String {
+    verifyRelease(manifest: manifest, manifestSig: manifestSig, pack: pack, packSig: packSig)
+}
+
+private struct RawEnvelope<T: Decodable>: Decodable {
+    let format: Int
+    let wurda: String
+    let command: String
+    let ok: Bool
+    let result: T?
+    let error: WurdaError?
+}

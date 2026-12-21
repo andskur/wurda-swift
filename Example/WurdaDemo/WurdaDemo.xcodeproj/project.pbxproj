@@ -1,0 +1,495 @@
+// !$*UTF8*$!
+{
+	archiveVersion = 1;
+	classes = {
+	};
+	objectVersion = 56;
+	objects = {
+
+/* Begin PBXBuildFile section */
+		A10000010000000000000001 /* WurdaDemoApp.swift in Sources */ = {isa = PBXBuildFile; fileRef = A20000010000000000000001 /* WurdaDemoApp.swift */; };
+		A10000020000000000000001 /* ContentView.swift in Sources */ = {isa = PBXBuildFile; fileRef = A20000020000000000000001 /* ContentView.swift */; };
+		A10000030000000000000001 /* DemoStore.swift in Sources */ = {isa = PBXBuildFile; fileRef = A20000030000000000000001 /* DemoStore.swift */; };
+		A10000040000000000000001 /* Wurda in Frameworks */ = {isa = PBXBuildFile; productRef = A90000010000000000000001 /* Wurda */; };
+		A10000050000000000000001 /* WurdaDemoWatchApp.swift in Sources */ = {isa = PBXBuildFile; fileRef = A20000040000000000000001 /* WurdaDemoWatchApp.swift */; };
+		A10000060000000000000001 /* DemoStore.swift in Sources */ = {isa = PBXBuildFile; fileRef = A20000030000000000000001 /* DemoStore.swift */; };
+		A10000070000000000000001 /* Wurda in Frameworks */ = {isa = PBXBuildFile; productRef = A90000020000000000000001 /* Wurda */; };
+		A10000080000000000000001 /* WurdaDemoTests.swift in Sources */ = {isa = PBXBuildFile; fileRef = A20000050000000000000001 /* WurdaDemoTests.swift */; };
+		A10000090000000000000001 /* Wurda in Frameworks */ = {isa = PBXBuildFile; productRef = A90000030000000000000001 /* Wurda */; };
+/* End PBXBuildFile section */
+
+/* Begin PBXContainerItemProxy section */
+		A30000010000000000000001 /* PBXContainerItemProxy */ = {
+			isa = PBXContainerItemProxy;
+			containerPortal = A80000010000000000000001 /* Project object */;
+			proxyType = 1;
+			remoteGlobalIDString = A60000010000000000000001;
+			remoteInfo = WurdaDemo;
+		};
+/* End PBXContainerItemProxy section */
+
+/* Begin PBXFileReference section */
+		A20000010000000000000001 /* WurdaDemoApp.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WurdaDemoApp.swift; sourceTree = "<group>"; };
+		A20000020000000000000001 /* ContentView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = ContentView.swift; sourceTree = "<group>"; };
+		A20000030000000000000001 /* DemoStore.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = DemoStore.swift; sourceTree = "<group>"; };
+		A20000040000000000000001 /* WurdaDemoWatchApp.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WurdaDemoWatchApp.swift; sourceTree = "<group>"; };
+		A20000050000000000000001 /* WurdaDemoTests.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WurdaDemoTests.swift; sourceTree = "<group>"; };
+		A20000100000000000000001 /* WurdaDemo.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = WurdaDemo.app; sourceTree = BUILT_PRODUCTS_DIR; };
+		A20000110000000000000001 /* WurdaDemoWatch.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = WurdaDemoWatch.app; sourceTree = BUILT_PRODUCTS_DIR; };
+		A20000120000000000000001 /* WurdaDemoTests.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = WurdaDemoTests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
+/* End PBXFileReference section */
+
+/* Begin PBXFrameworksBuildPhase section */
+		A40000010000000000000001 /* Frameworks */ = {
+			isa = PBXFrameworksBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				A10000040000000000000001 /* Wurda in Frameworks */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		A40000020000000000000001 /* Frameworks */ = {
+			isa = PBXFrameworksBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				A10000070000000000000001 /* Wurda in Frameworks */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		A40000030000000000000001 /* Frameworks */ = {
+			isa = PBXFrameworksBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				A10000090000000000000001 /* Wurda in Frameworks */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXFrameworksBuildPhase section */
+
+/* Begin PBXGroup section */
+		A50000010000000000000001 = {
+			isa = PBXGroup;
+			children = (
+				A50000020000000000000001 /* Shared */,
+				A50000030000000000000001 /* WatchApp */,
+				A50000040000000000000001 /* WurdaDemoTests */,
+				A50000050000000000000001 /* Products */,
+			);
+			sourceTree = "<group>";
+		};
+		A50000020000000000000001 /* Shared */ = {
+			isa = PBXGroup;
+			children = (
+				A20000010000000000000001 /* WurdaDemoApp.swift */,
+				A20000020000000000000001 /* ContentView.swift */,
+				A20000030000000000000001 /* DemoStore.swift */,
+			);
+			path = Shared;
+			sourceTree = "<group>";
+		};
+		A50000030000000000000001 /* WatchApp */ = {
+			isa = PBXGroup;
+			children = (
+				A20000040000000000000001 /* WurdaDemoWatchApp.swift */,
+			);
+			path = WatchApp;
+			sourceTree = "<group>";
+		};
+		A50000040000000000000001 /* WurdaDemoTests */ = {
+			isa = PBXGroup;
+			children = (
+				A20000050000000000000001 /* WurdaDemoTests.swift */,
+			);
+			path = WurdaDemoTests;
+			sourceTree = "<group>";
+		};
+		A50000050000000000000001 /* Products */ = {
+			isa = PBXGroup;
+			children = (
+				A20000100000000000000001 /* WurdaDemo.app */,
+				A20000110000000000000001 /* WurdaDemoWatch.app */,
+				A20000120000000000000001 /* WurdaDemoTests.xctest */,
+			);
+			name = Products;
+			sourceTree = "<group>";
+		};
+/* End PBXGroup section */
+
+/* Begin PBXNativeTarget section */
+		A60000010000000000000001 /* WurdaDemo */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = A70000010000000000000001 /* Build configuration list for PBXNativeTarget "WurdaDemo" */;
+			buildPhases = (
+				AA0000010000000000000001 /* Sources */,
+				A40000010000000000000001 /* Frameworks */,
+				AB0000010000000000000001 /* Resources */,
+				AC0000010000000000000001 /* Copy Signed Packs */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+			);
+			name = WurdaDemo;
+			packageProductDependencies = (
+				A90000010000000000000001 /* Wurda */,
+			);
+			productName = WurdaDemo;
+			productReference = A20000100000000000000001 /* WurdaDemo.app */;
+			productType = "com.apple.product-type.application";
+		};
+		A60000020000000000000001 /* WurdaDemoWatch */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = A70000020000000000000001 /* Build configuration list for PBXNativeTarget "WurdaDemoWatch" */;
+			buildPhases = (
+				AA0000020000000000000001 /* Sources */,
+				A40000020000000000000001 /* Frameworks */,
+				AB0000020000000000000001 /* Resources */,
+				AC0000020000000000000001 /* Copy Signed Packs */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+			);
+			name = WurdaDemoWatch;
+			packageProductDependencies = (
+				A90000020000000000000001 /* Wurda */,
+			);
+			productName = WurdaDemoWatch;
+			productReference = A20000110000000000000001 /* WurdaDemoWatch.app */;
+			productType = "com.apple.product-type.application";
+		};
+		A60000030000000000000001 /* WurdaDemoTests */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = A70000030000000000000001 /* Build configuration list for PBXNativeTarget "WurdaDemoTests" */;
+			buildPhases = (
+				AA0000030000000000000001 /* Sources */,
+				A40000030000000000000001 /* Frameworks */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+				AD0000010000000000000001 /* PBXTargetDependency */,
+			);
+			name = WurdaDemoTests;
+			packageProductDependencies = (
+				A90000030000000000000001 /* Wurda */,
+			);
+			productName = WurdaDemoTests;
+			productReference = A20000120000000000000001 /* WurdaDemoTests.xctest */;
+			productType = "com.apple.product-type.bundle.unit-test";
+		};
+/* End PBXNativeTarget section */
+
+/* Begin PBXProject section */
+		A80000010000000000000001 /* Project object */ = {
+			isa = PBXProject;
+			attributes = {
+				BuildIndependentTargetsInParallel = 1;
+				LastSwiftUpdateCheck = 2720;
+				LastUpgradeCheck = 2720;
+			};
+			buildConfigurationList = A70000000000000000000001 /* Build configuration list for PBXProject "WurdaDemo" */;
+			compatibilityVersion = "Xcode 14.0";
+			developmentRegion = en;
+			hasScannedForEncodings = 0;
+			knownRegions = (
+				en,
+				Base,
+			);
+			mainGroup = A50000010000000000000001;
+			packageReferences = (
+				AE0000010000000000000001 /* XCLocalSwiftPackageReference "../.." */,
+			);
+			productRefGroup = A50000050000000000000001 /* Products */;
+			projectDirPath = "";
+			projectRoot = "";
+			targets = (
+				A60000010000000000000001 /* WurdaDemo */,
+				A60000020000000000000001 /* WurdaDemoWatch */,
+				A60000030000000000000001 /* WurdaDemoTests */,
+			);
+		};
+/* End PBXProject section */
+
+/* Begin PBXResourcesBuildPhase section */
+		AB0000010000000000000001 /* Resources */ = {
+			isa = PBXResourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		AB0000020000000000000001 /* Resources */ = {
+			isa = PBXResourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXResourcesBuildPhase section */
+
+/* Begin PBXShellScriptBuildPhase section */
+		AC0000010000000000000001 /* Copy Signed Packs */ = {
+			isa = PBXShellScriptBuildPhase;
+			alwaysOutOfDate = 1;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			inputPaths = (
+			);
+			name = "Copy Signed Packs";
+			outputPaths = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+			shellPath = /bin/sh;
+			shellScript = "PACK_DIR=\"${SRCROOT}/Resources\"\nDEST=\"${TARGET_BUILD_DIR}/${UNLOCALIZED_RESOURCES_FOLDER_PATH}\"\nmkdir -p \"${DEST}\"\nif [ -d \"${PACK_DIR}\" ]; then\n  for f in \"${PACK_DIR}\"/*.wpk \"${PACK_DIR}\"/*.wpk.minisig; do\n    if [ -f \"$f\" ]; then\n      cp -f \"$f\" \"${DEST}/\"\n    fi\n  done\nfi\n";
+		};
+		AC0000020000000000000001 /* Copy Signed Packs */ = {
+			isa = PBXShellScriptBuildPhase;
+			alwaysOutOfDate = 1;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			inputPaths = (
+			);
+			name = "Copy Signed Packs";
+			outputPaths = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+			shellPath = /bin/sh;
+			shellScript = "PACK_DIR=\"${SRCROOT}/Resources\"\nDEST=\"${TARGET_BUILD_DIR}/${UNLOCALIZED_RESOURCES_FOLDER_PATH}\"\nmkdir -p \"${DEST}\"\nif [ -d \"${PACK_DIR}\" ]; then\n  for f in \"${PACK_DIR}\"/*.wpk \"${PACK_DIR}\"/*.wpk.minisig; do\n    if [ -f \"$f\" ]; then\n      cp -f \"$f\" \"${DEST}/\"\n    fi\n  done\nfi\n";
+		};
+/* End PBXShellScriptBuildPhase section */
+
+/* Begin PBXSourcesBuildPhase section */
+		AA0000010000000000000001 /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				A10000010000000000000001 /* WurdaDemoApp.swift in Sources */,
+				A10000020000000000000001 /* ContentView.swift in Sources */,
+				A10000030000000000000001 /* DemoStore.swift in Sources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		AA0000020000000000000001 /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				A10000050000000000000001 /* WurdaDemoWatchApp.swift in Sources */,
+				A10000060000000000000001 /* DemoStore.swift in Sources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		AA0000030000000000000001 /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+				A10000080000000000000001 /* WurdaDemoTests.swift in Sources */,
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXSourcesBuildPhase section */
+
+/* Begin PBXTargetDependency section */
+		AD0000010000000000000001 /* PBXTargetDependency */ = {
+			isa = PBXTargetDependency;
+			target = A60000010000000000000001 /* WurdaDemo */;
+			targetProxy = A30000010000000000000001 /* PBXContainerItemProxy */;
+		};
+/* End PBXTargetDependency section */
+
+/* Begin XCBuildConfiguration section */
+		B10000010000000000000001 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ALWAYS_SEARCH_USER_PATHS = NO;
+				CLANG_ENABLE_MODULES = YES;
+				ENABLE_USER_SCRIPT_SANDBOXING = NO;
+				ONLY_ACTIVE_ARCH = YES;
+				SWIFT_VERSION = 6.0;
+			};
+			name = Debug;
+		};
+		B10000020000000000000001 /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ALWAYS_SEARCH_USER_PATHS = NO;
+				CLANG_ENABLE_MODULES = YES;
+				ENABLE_USER_SCRIPT_SANDBOXING = NO;
+				SWIFT_VERSION = 6.0;
+			};
+			name = Release;
+		};
+		B20000010000000000000001 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				CODE_SIGN_STYLE = Automatic;
+				ENABLE_PREVIEWS = YES;
+				GENERATE_INFOPLIST_FILE = YES;
+				INFOPLIST_KEY_UIApplicationSceneManifest_Generation = YES;
+				INFOPLIST_KEY_UILaunchScreen_Generation = YES;
+				INFOPLIST_KEY_UISupportedInterfaceOrientations_iPhone = "UIInterfaceOrientationPortrait UIInterfaceOrientationLandscapeLeft UIInterfaceOrientationLandscapeRight";
+				IPHONEOS_DEPLOYMENT_TARGET = 16.0;
+				MACOSX_DEPLOYMENT_TARGET = 13.0;
+				PRODUCT_BUNDLE_IDENTIFIER = com.wurda.demo;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SUPPORTED_PLATFORMS = "iphoneos iphonesimulator macosx";
+				TARGETED_DEVICE_FAMILY = "1,2";
+			};
+			name = Debug;
+		};
+		B20000020000000000000001 /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				CODE_SIGN_STYLE = Automatic;
+				ENABLE_PREVIEWS = YES;
+				GENERATE_INFOPLIST_FILE = YES;
+				INFOPLIST_KEY_UIApplicationSceneManifest_Generation = YES;
+				INFOPLIST_KEY_UILaunchScreen_Generation = YES;
+				INFOPLIST_KEY_UISupportedInterfaceOrientations_iPhone = "UIInterfaceOrientationPortrait UIInterfaceOrientationLandscapeLeft UIInterfaceOrientationLandscapeRight";
+				IPHONEOS_DEPLOYMENT_TARGET = 16.0;
+				MACOSX_DEPLOYMENT_TARGET = 13.0;
+				PRODUCT_BUNDLE_IDENTIFIER = com.wurda.demo;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SUPPORTED_PLATFORMS = "iphoneos iphonesimulator macosx";
+				TARGETED_DEVICE_FAMILY = "1,2";
+			};
+			name = Release;
+		};
+		B30000010000000000000001 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ARCHS = "$(ARCHS_STANDARD)";
+				CODE_SIGN_STYLE = Automatic;
+				"EXCLUDED_ARCHS[sdk=watchsimulator*]" = x86_64;
+				GENERATE_INFOPLIST_FILE = YES;
+				INFOPLIST_KEY_WKApplication = YES;
+				INFOPLIST_KEY_WKCompanionAppBundleIdentifier = "";
+				PRODUCT_BUNDLE_IDENTIFIER = com.wurda.demo.watchkitapp;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SDKROOT = watchos;
+				SUPPORTED_PLATFORMS = "watchos watchsimulator";
+				TARGETED_DEVICE_FAMILY = 4;
+				WATCHOS_DEPLOYMENT_TARGET = 27.0;
+			};
+			name = Debug;
+		};
+		B30000020000000000000001 /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ARCHS = "$(ARCHS_STANDARD)";
+				CODE_SIGN_STYLE = Automatic;
+				"EXCLUDED_ARCHS[sdk=watchsimulator*]" = x86_64;
+				GENERATE_INFOPLIST_FILE = YES;
+				INFOPLIST_KEY_WKApplication = YES;
+				INFOPLIST_KEY_WKCompanionAppBundleIdentifier = "";
+				PRODUCT_BUNDLE_IDENTIFIER = com.wurda.demo.watchkitapp;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SDKROOT = watchos;
+				SUPPORTED_PLATFORMS = "watchos watchsimulator";
+				TARGETED_DEVICE_FAMILY = 4;
+				WATCHOS_DEPLOYMENT_TARGET = 27.0;
+			};
+			name = Release;
+		};
+		B40000010000000000000001 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				BUNDLE_LOADER = "$(TEST_HOST)";
+				CODE_SIGN_STYLE = Automatic;
+				GENERATE_INFOPLIST_FILE = YES;
+				IPHONEOS_DEPLOYMENT_TARGET = 16.0;
+				MACOSX_DEPLOYMENT_TARGET = 13.0;
+				PRODUCT_BUNDLE_IDENTIFIER = com.wurda.demo.tests;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SUPPORTED_PLATFORMS = "iphoneos iphonesimulator macosx";
+				TARGETED_DEVICE_FAMILY = "1,2";
+				TEST_HOST = "$(BUILT_PRODUCTS_DIR)/WurdaDemo.app/WurdaDemo";
+			};
+			name = Debug;
+		};
+		B40000020000000000000001 /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				BUNDLE_LOADER = "$(TEST_HOST)";
+				CODE_SIGN_STYLE = Automatic;
+				GENERATE_INFOPLIST_FILE = YES;
+				IPHONEOS_DEPLOYMENT_TARGET = 16.0;
+				MACOSX_DEPLOYMENT_TARGET = 13.0;
+				PRODUCT_BUNDLE_IDENTIFIER = com.wurda.demo.tests;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SUPPORTED_PLATFORMS = "iphoneos iphonesimulator macosx";
+				TARGETED_DEVICE_FAMILY = "1,2";
+				TEST_HOST = "$(BUILT_PRODUCTS_DIR)/WurdaDemo.app/WurdaDemo";
+			};
+			name = Release;
+		};
+/* End XCBuildConfiguration section */
+
+/* Begin XCConfigurationList section */
+		A70000000000000000000001 /* Build configuration list for PBXProject "WurdaDemo" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				B10000010000000000000001 /* Debug */,
+				B10000020000000000000001 /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Debug;
+		};
+		A70000010000000000000001 /* Build configuration list for PBXNativeTarget "WurdaDemo" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				B20000010000000000000001 /* Debug */,
+				B20000020000000000000001 /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Debug;
+		};
+		A70000020000000000000001 /* Build configuration list for PBXNativeTarget "WurdaDemoWatch" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				B30000010000000000000001 /* Debug */,
+				B30000020000000000000001 /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Debug;
+		};
+		A70000030000000000000001 /* Build configuration list for PBXNativeTarget "WurdaDemoTests" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				B40000010000000000000001 /* Debug */,
+				B40000020000000000000001 /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Debug;
+		};
+/* End XCConfigurationList section */
+
+/* Begin XCLocalSwiftPackageReference section */
+		AE0000010000000000000001 /* XCLocalSwiftPackageReference "../.." */ = {
+			isa = XCLocalSwiftPackageReference;
+			relativePath = "../..";
+		};
+/* End XCLocalSwiftPackageReference section */
+
+/* Begin XCSwiftPackageProductDependency section */
+		A90000010000000000000001 /* Wurda */ = {
+			isa = XCSwiftPackageProductDependency;
+			package = AE0000010000000000000001 /* XCLocalSwiftPackageReference "../.." */;
+			productName = Wurda;
+		};
+		A90000020000000000000001 /* Wurda */ = {
+			isa = XCSwiftPackageProductDependency;
+			package = AE0000010000000000000001 /* XCLocalSwiftPackageReference "../.." */;
+			productName = Wurda;
+		};
+		A90000030000000000000001 /* Wurda */ = {
+			isa = XCSwiftPackageProductDependency;
+			package = AE0000010000000000000001 /* XCLocalSwiftPackageReference "../.." */;
+			productName = Wurda;
+		};
+/* End XCSwiftPackageProductDependency section */
+	};
+	rootObject = A80000010000000000000001 /* Project object */;
+}

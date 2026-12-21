@@ -1,0 +1,13 @@
+.build/
+.swiftpm/
+*.xcodeproj/xcuserdata/
+*.xcodeproj/project.xcworkspace/xcuserdata/
+*.xcworkspace/xcuserdata/
+DerivedData/
+Packs/
+LocalXCFramework/
+*.wpk
+*.wpk.minisig
+Example/WurdaDemo/Resources/*.wpk
+Example/WurdaDemo/Resources/*.wpk.minisig
+.DS_Store

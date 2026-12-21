@@ -1,0 +1,1594 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://wurda.org/schemas/cli/envelope.schema.json",
+  "title": "Wurda CLI JSON Envelope",
+  "description": "Canonical JSON output envelope shared by all wurda CLI commands.",
+  "type": "object",
+  "additionalProperties": false,
+  "required": ["format", "wurda", "command", "ok", "result", "error"],
+  "properties": {
+    "format": { "type": "integer", "const": 1 },
+    "wurda": { "type": "string", "minLength": 1 },
+    "command": {
+      "type": "string",
+      "enum": [
+        "search",
+        "entry",
+        "forms",
+        "analyse",
+        "attests",
+        "inscription",
+        "inscriptions",
+        "name",
+        "name_elements",
+        "alliterate",
+        "rhyme",
+        "write",
+        "read",
+        "translit",
+        "scripts",
+        "pairings",
+        "profiles",
+        "info",
+        "etymology",
+        "verify_release",
+        "verify_pack",
+        "data",
+        "data extract",
+        "data install",
+        "build",
+        "build lexicon",
+        "build inscriptions",
+        "validate",
+        "diff",
+        "sign",
+        "verify",
+        "vectors",
+        "vectors generate",
+        "vectors check",
+        "wurda"
+      ]
+    },
+    "ok": { "type": "boolean" },
+    "result": { "type": ["object", "array", "null"] },
+    "error": {
+      "oneOf": [
+        { "type": "null" },
+        { "$ref": "#/$defs/WurdaError" }
+      ]
+    }
+  },
+  "allOf": [
+    {
+      "if": { "properties": { "ok": { "const": true } } },
+      "then": {
+        "properties": { "error": { "type": "null" } },
+        "not": { "properties": { "result": { "type": "null" } } }
+      },
+      "else": {
+        "properties": {
+          "result": { "type": "null" },
+          "error": { "$ref": "#/$defs/WurdaError" }
+        }
+      }
+    },
+    {
+      "if": { "properties": { "ok": { "const": true }, "command": { "const": "search" } } },
+      "then": { "properties": { "result": { "$ref": "#/$defs/SearchResult" } } }
+    },
+    {
+      "if": { "properties": { "ok": { "const": true }, "command": { "const": "entry" } } },
+      "then": { "properties": { "result": { "$ref": "#/$defs/EntryResult" } } }
+    },
+    {
+      "if": { "properties": { "ok": { "const": true }, "command": { "const": "forms" } } },
+      "then": { "properties": { "result": { "$ref": "#/$defs/ParadigmResult" } } }
+    },
+    {
+      "if": { "properties": { "ok": { "const": true }, "command": { "const": "analyse" } } },
+      "then": { "properties": { "result": { "$ref": "#/$defs/AnalyseResult" } } }
+    },
+    {
+      "if": { "properties": { "ok": { "const": true }, "command": { "const": "attests" } } },
+      "then": { "properties": { "result": { "$ref": "#/$defs/AttestsResult" } } }
+    },
+    {
+      "if": { "properties": { "ok": { "const": true }, "command": { "const": "inscription" } } },
+      "then": { "properties": { "result": { "$ref": "#/$defs/InscriptionResult" } } }
+    },
+    {
+      "if": { "properties": { "ok": { "const": true }, "command": { "const": "inscriptions" } } },
+      "then": { "properties": { "result": { "$ref": "#/$defs/InscriptionsListResult" } } }
+    },
+    {
+      "if": { "properties": { "ok": { "const": true }, "command": { "const": "name" } } },
+      "then": { "properties": { "result": { "$ref": "#/$defs/NameResult" } } }
+    },
+    {
+      "if": { "properties": { "ok": { "const": true }, "command": { "const": "name_elements" } } },
+      "then": { "properties": { "result": { "$ref": "#/$defs/NameElementsResult" } } }
+    },
+    {
+      "if": { "properties": { "ok": { "const": true }, "command": { "const": "alliterate" } } },
+      "then": { "properties": { "result": { "$ref": "#/$defs/AlliterateResult" } } }
+    },
+    {
+      "if": { "properties": { "ok": { "const": true }, "command": { "const": "rhyme" } } },
+      "then": { "properties": { "result": { "$ref": "#/$defs/RhymeResult" } } }
+    },
+    {
+      "if": { "properties": { "ok": { "const": true }, "command": { "const": "write" } } },
+      "then": { "properties": { "result": { "$ref": "#/$defs/WriteResult" } } }
+    },
+    {
+      "if": { "properties": { "ok": { "const": true }, "command": { "const": "read" } } },
+      "then": { "properties": { "result": { "$ref": "#/$defs/ReadResult" } } }
+    },
+    {
+      "if": { "properties": { "ok": { "const": true }, "command": { "const": "translit" } } },
+      "then": { "properties": { "result": { "$ref": "#/$defs/TranslitResult" } } }
+    },
+    {
+      "if": { "properties": { "ok": { "const": true }, "command": { "const": "scripts" } } },
+      "then": {
+        "properties": {
+          "result": {
+            "type": "array",
+            "items": { "$ref": "#/$defs/ScriptSummary" }
+          }
+        }
+      }
+    },
+    {
+      "if": { "properties": { "ok": { "const": true }, "command": { "const": "pairings" } } },
+      "then": {
+        "properties": {
+          "result": {
+            "type": "array",
+            "items": { "$ref": "#/$defs/PairingSummary" }
+          }
+        }
+      }
+    },
+    {
+      "if": { "properties": { "ok": { "const": true }, "command": { "const": "etymology" } } },
+      "then": { "properties": { "result": { "$ref": "#/$defs/EtymologyResult" } } }
+    },
+    {
+      "if": { "properties": { "ok": { "const": true }, "command": { "const": "verify_release" } } },
+      "then": { "properties": { "result": { "$ref": "#/$defs/VerifyReleaseResult" } } }
+    },
+    {
+      "if": { "properties": { "ok": { "const": true }, "command": { "const": "verify_pack" } } },
+      "then": { "properties": { "result": { "$ref": "#/$defs/VerifyPackResult" } } }
+    },
+    {
+      "if": { "properties": { "ok": { "const": true }, "command": { "const": "profiles" } } },
+      "then": { "properties": { "result": { "$ref": "#/$defs/ProfilesResult" } } }
+    },
+    {
+      "if": { "properties": { "ok": { "const": true }, "command": { "const": "info" } } },
+      "then": { "properties": { "result": { "$ref": "#/$defs/InfoResult" } } }
+    },
+    {
+      "if": { "properties": { "ok": { "const": true }, "command": { "const": "data extract" } } },
+      "then": { "properties": { "result": { "$ref": "#/$defs/DataExtractResult" } } }
+    },
+    {
+      "if": { "properties": { "ok": { "const": true }, "command": { "const": "data install" } } },
+      "then": { "properties": { "result": { "$ref": "#/$defs/DataInstallResult" } } }
+    },
+    {
+      "if": { "properties": { "ok": { "const": true }, "command": { "const": "build lexicon" } } },
+      "then": { "properties": { "result": { "$ref": "#/$defs/BuildLexiconResult" } } }
+    },
+    {
+      "if": { "properties": { "ok": { "const": true }, "command": { "const": "build inscriptions" } } },
+      "then": { "properties": { "result": { "$ref": "#/$defs/BuildInscriptionsResult" } } }
+    },
+    {
+      "if": { "properties": { "ok": { "const": true }, "command": { "const": "validate" } } },
+      "then": { "properties": { "result": { "$ref": "#/$defs/ValidateResult" } } }
+    },
+    {
+      "if": { "properties": { "ok": { "const": true }, "command": { "const": "diff" } } },
+      "then": { "properties": { "result": { "$ref": "#/$defs/DiffResult" } } }
+    },
+    {
+      "if": { "properties": { "ok": { "const": true }, "command": { "const": "sign" } } },
+      "then": { "properties": { "result": { "$ref": "#/$defs/SignResult" } } }
+    },
+    {
+      "if": { "properties": { "ok": { "const": true }, "command": { "const": "verify" } } },
+      "then": { "properties": { "result": { "$ref": "#/$defs/VerifyResult" } } }
+    },
+    {
+      "if": { "properties": { "ok": { "const": true }, "command": { "const": "vectors generate" } } },
+      "then": { "properties": { "result": { "$ref": "#/$defs/VectorsSummaryResult" } } }
+    },
+    {
+      "if": { "properties": { "ok": { "const": true }, "command": { "const": "vectors check" } } },
+      "then": { "properties": { "result": { "$ref": "#/$defs/VectorsSummaryResult" } } }
+    }
+  ],
+  "$defs": {
+    "ErrorCode": {
+      "type": "string",
+      "enum": [
+        "invalid_input",
+        "input_too_long",
+        "not_found",
+        "retired",
+        "unknown_language",
+        "unknown_pairing",
+        "unknown_script",
+        "unmapped_input",
+        "unmapped_sound",
+        "unknown_character",
+        "lemma_class_mismatch",
+        "missing_stems",
+        "pack",
+        "rule_pack",
+        "table_pack",
+        "duplicate_language",
+        "not_available",
+        "signature",
+        "manifest",
+        "incompatible",
+        "pack_hash",
+        "build_failed",
+        "validation_failed"
+      ]
+    },
+    "Span": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["start", "end"],
+      "properties": {
+        "start": { "type": "integer", "minimum": 0 },
+        "end": { "type": "integer", "minimum": 0 }
+      }
+    },
+    "ErrorDetails": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["pack_code", "field", "limit", "id", "character", "sound", "profile", "span", "candidates", "detail"],
+      "properties": {
+        "pack_code": { "type": ["string", "null"] },
+        "field": { "type": ["string", "null"] },
+        "limit": { "type": ["integer", "null"] },
+        "id": { "type": ["string", "null"] },
+        "character": { "type": ["string", "null"] },
+        "sound": { "type": ["string", "null"] },
+        "profile": { "type": ["string", "null"] },
+        "span": { "oneOf": [{ "type": "null" }, { "$ref": "#/$defs/Span" }] },
+        "candidates": {
+          "oneOf": [
+            { "type": "null" },
+            { "type": "array", "items": { "type": "string" } }
+          ]
+        },
+        "detail": { "type": ["string", "null"] }
+      }
+    },
+    "WurdaError": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["code", "message", "details"],
+      "properties": {
+        "code": { "$ref": "#/$defs/ErrorCode" },
+        "message": { "type": "string", "minLength": 1 },
+        "details": { "$ref": "#/$defs/ErrorDetails" }
+      }
+    },
+    "InscriptionRef": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["id", "reading_id"],
+      "properties": {
+        "id": { "type": "string" },
+        "reading_id": { "type": ["string", "null"] }
+      }
+    },
+    "Label": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["kind", "inscriptions", "checked_against"],
+      "properties": {
+        "kind": { "type": "string", "enum": ["reconstructed", "attested", "mixed"] },
+        "inscriptions": {
+          "type": "array",
+          "items": {
+            "oneOf": [
+              { "type": "string" },
+              { "$ref": "#/$defs/InscriptionRef" }
+            ]
+          }
+        },
+        "checked_against": { "type": ["string", "null"] }
+      }
+    },
+    "SourceInfo": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["kind"],
+      "properties": {
+        "kind": { "type": "string" },
+        "page": { "type": ["string", "null"] },
+        "url": { "type": ["string", "null"] },
+        "dump_date": { "type": ["string", "null"] },
+        "work": { "type": ["string", "null"] },
+        "locator": { "type": ["string", "null"] },
+        "citation": { "type": ["string", "null"] },
+        "inscription": { "type": ["string", "null"] }
+      }
+    },
+    "ReviewInfo": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["status", "by", "date"],
+      "properties": {
+        "status": { "type": "string" },
+        "by": { "type": ["string", "null"] },
+        "date": { "type": ["string", "null"] }
+      }
+    },
+    "SearchMatchKind": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["kind"],
+      "properties": {
+        "kind": {
+          "type": "string",
+          "enum": ["headword", "headword_exact", "headword_prefix", "headword_typo", "gloss", "form"]
+        },
+        "edits": { "type": "integer", "minimum": 1 },
+        "sense": { "type": "string" },
+        "slot": { "type": "string" }
+      }
+    },
+    "SearchHit": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["entry_id", "language", "lemma", "pos", "gender", "class", "gloss_preview", "matched", "score", "label"],
+      "properties": {
+        "entry_id": { "type": "string" },
+        "language": { "type": "string" },
+        "lemma": { "type": "string" },
+        "pos": { "type": "string" },
+        "gender": { "type": ["string", "null"] },
+        "class": { "type": ["string", "null"] },
+        "gloss_preview": { "type": "string" },
+        "matched": { "$ref": "#/$defs/SearchMatchKind" },
+        "score": { "type": "integer" },
+        "label": { "$ref": "#/$defs/Label" }
+      }
+    },
+    "SearchResult": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["hits", "truncated"],
+      "properties": {
+        "hits": { "type": "array", "items": { "$ref": "#/$defs/SearchHit" } },
+        "truncated": { "type": "boolean" }
+      }
+    },
+    "StaveInfo": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["kind", "value"],
+      "properties": {
+        "kind": { "type": "string", "enum": ["vowel", "consonant"] },
+        "value": { "type": "string" }
+      }
+    },
+    "RimeInfo": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["nucleus", "coda"],
+      "properties": {
+        "nucleus": { "type": "string" },
+        "coda": { "type": "string" }
+      }
+    },
+    "RhymeKindInfo": {
+      "type": "string",
+      "enum": ["full", "half"]
+    },
+    "ProsodyHit": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["entry_id", "language", "lemma", "pos", "gender", "class", "skipped_prefix", "gloss_preview", "label"],
+      "properties": {
+        "entry_id": { "type": "string" },
+        "language": { "type": "string" },
+        "lemma": { "type": "string" },
+        "pos": { "type": "string" },
+        "gender": { "type": ["string", "null"] },
+        "class": { "type": ["string", "null"] },
+        "skipped_prefix": { "type": ["string", "null"] },
+        "gloss_preview": { "type": "string" },
+        "label": { "$ref": "#/$defs/Label" }
+      }
+    },
+    "AlliterateResult": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["language", "stressed", "skipped_prefix", "stave", "hits", "total", "truncated", "same_root_hidden"],
+      "properties": {
+        "language": { "type": "string" },
+        "stressed": { "type": "string" },
+        "skipped_prefix": { "type": ["string", "null"] },
+        "stave": { "$ref": "#/$defs/StaveInfo" },
+        "hits": { "type": "array", "items": { "$ref": "#/$defs/ProsodyHit" } },
+        "total": { "type": "integer", "minimum": 0 },
+        "truncated": { "type": "boolean" },
+        "same_root_hidden": { "type": "integer", "minimum": 0 }
+      }
+    },
+    "RhymeResult": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["language", "stressed", "skipped_prefix", "rime", "kind", "loose", "hits", "total", "truncated", "same_root_hidden"],
+      "properties": {
+        "language": { "type": "string" },
+        "stressed": { "type": "string" },
+        "skipped_prefix": { "type": ["string", "null"] },
+        "rime": { "$ref": "#/$defs/RimeInfo" },
+        "kind": { "$ref": "#/$defs/RhymeKindInfo" },
+        "loose": { "type": "boolean" },
+        "hits": { "type": "array", "items": { "$ref": "#/$defs/ProsodyHit" } },
+        "total": { "type": "integer", "minimum": 0 },
+        "truncated": { "type": "boolean" },
+        "same_root_hidden": { "type": "integer", "minimum": 0 }
+      }
+    },
+    "EntrySummary": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["id", "language", "lemma", "pos", "gender", "class", "gloss_preview", "label"],
+      "properties": {
+        "id": { "type": "string" },
+        "language": { "type": "string" },
+        "lemma": { "type": "string" },
+        "pos": { "type": "string" },
+        "gender": { "type": ["string", "null"] },
+        "class": { "type": ["string", "null"] },
+        "gloss_preview": { "type": "string" },
+        "label": { "$ref": "#/$defs/Label" }
+      }
+    },
+    "GlossItem": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["lang", "text", "source", "review"],
+      "properties": {
+        "lang": { "type": "string" },
+        "text": { "type": "string" },
+        "source": { "$ref": "#/$defs/SourceInfo" },
+        "review": { "$ref": "#/$defs/ReviewInfo" }
+      }
+    },
+    "SenseItem": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["id", "glosses", "tags"],
+      "properties": {
+        "id": { "type": "string" },
+        "glosses": { "type": "array", "items": { "$ref": "#/$defs/GlossItem" } },
+        "tags": { "type": "array", "items": { "type": "string" } }
+      }
+    },
+    "EtymologyLink": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["relation", "lang", "term", "gloss", "target_id", "source", "review"],
+      "properties": {
+        "relation": { "type": "string" },
+        "lang": { "type": "string" },
+        "term": { "type": ["string", "null"] },
+        "gloss": { "type": ["string", "null"] },
+        "target_id": { "type": ["string", "null"] },
+        "source": { "$ref": "#/$defs/SourceInfo" },
+        "review": { "$ref": "#/$defs/ReviewInfo" }
+      }
+    },
+    "DescendantNode": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["lang", "term", "target_id", "uncertain", "source", "review", "children"],
+      "properties": {
+        "lang": { "type": "string" },
+        "term": { "type": "string" },
+        "target_id": { "type": ["string", "null"] },
+        "uncertain": { "type": "boolean" },
+        "source": { "$ref": "#/$defs/SourceInfo" },
+        "review": { "$ref": "#/$defs/ReviewInfo" },
+        "children": { "type": "array", "items": { "$ref": "#/$defs/DescendantNode" } }
+      }
+    },
+    "EntryEtymology": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["text", "links", "descendants"],
+      "properties": {
+        "text": { "type": ["string", "null"] },
+        "links": { "type": "array", "items": { "$ref": "#/$defs/EtymologyLink" } },
+        "descendants": { "type": "array", "items": { "$ref": "#/$defs/DescendantNode" } }
+      }
+    },
+    "EntryDetail": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["id", "language", "lemma", "pos", "affix", "gender", "class", "senses", "sources", "review", "etymology", "runes", "label"],
+      "properties": {
+        "id": { "type": "string" },
+        "language": { "type": "string" },
+        "lemma": { "type": "string" },
+        "pos": { "type": "string" },
+        "affix": { "type": ["string", "null"] },
+        "gender": { "type": ["string", "null"] },
+        "class": { "type": ["string", "null"] },
+        "senses": { "type": "array", "items": { "$ref": "#/$defs/SenseItem" } },
+        "sources": { "type": "array", "items": { "$ref": "#/$defs/SourceInfo" } },
+        "review": { "$ref": "#/$defs/ReviewInfo" },
+        "etymology": { "$ref": "#/$defs/EntryEtymology" },
+        "runes": { "oneOf": [{ "type": "null" }, { "$ref": "#/$defs/WriteResult" }] },
+        "label": { "$ref": "#/$defs/Label" },
+        "attestations": { "type": "array", "items": { "$ref": "#/$defs/Attestation" } }
+      }
+    },
+    "EntryResult": {
+      "oneOf": [
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["found"],
+          "properties": { "found": { "$ref": "#/$defs/EntryDetail" } }
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["ambiguous"],
+          "properties": {
+            "ambiguous": { "type": "array", "items": { "$ref": "#/$defs/EntrySummary" } }
+          }
+        }
+      ]
+    },
+    "ParadigmForm": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["form", "origin", "rune_keys", "label"],
+      "properties": {
+        "form": { "type": "string" },
+        "origin": { "type": "string" },
+        "rune_keys": { "type": "array", "items": { "type": "string" } },
+        "label": { "$ref": "#/$defs/Label" }
+      }
+    },
+    "ParadigmRow": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["slot", "forms"],
+      "properties": {
+        "slot": { "type": "string" },
+        "forms": { "type": "array", "items": { "$ref": "#/$defs/ParadigmForm" } }
+      }
+    },
+    "ParadigmResult": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["entry_id", "language", "lemma", "pos", "gender", "class", "rows", "label"],
+      "properties": {
+        "entry_id": { "type": "string" },
+        "language": { "type": "string" },
+        "lemma": { "type": "string" },
+        "pos": { "type": "string" },
+        "gender": { "type": ["string", "null"] },
+        "class": { "type": ["string", "null"] },
+        "rows": { "type": "array", "items": { "$ref": "#/$defs/ParadigmRow" } },
+        "label": { "$ref": "#/$defs/Label" }
+      }
+    },
+    "AnalysisHit": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["entry_id", "lemma", "class", "slot", "source", "score", "undone_rules", "label"],
+      "properties": {
+        "entry_id": { "type": ["string", "null"] },
+        "lemma": { "type": "string" },
+        "class": { "type": ["string", "null"] },
+        "slot": { "type": "string" },
+        "source": { "type": "string" },
+        "score": { "type": "integer" },
+        "undone_rules": { "type": "array", "items": { "type": "string" } },
+        "label": { "$ref": "#/$defs/Label" }
+      }
+    },
+    "AnalyseResult": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["form", "analyses"],
+      "properties": {
+        "form": { "type": "string" },
+        "analyses": { "type": "array", "items": { "$ref": "#/$defs/AnalysisHit" } }
+      }
+    },
+    "GlyphItem": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["char", "letter", "variant", "input_span"],
+      "properties": {
+        "char": { "type": ["string", "null"] },
+        "letter": { "type": ["string", "null"] },
+        "variant": { "type": ["string", "null"] },
+        "input_span": { "$ref": "#/$defs/Span" }
+      }
+    },
+    "TraceStep": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["stage", "rule", "before", "after", "span", "note"],
+      "properties": {
+        "stage": { "type": "string" },
+        "rule": { "type": "string" },
+        "before": { "type": "string" },
+        "after": { "type": "string" },
+        "span": { "$ref": "#/$defs/Span" },
+        "note": { "type": ["string", "null"] }
+      }
+    },
+    "RuleToggle": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["rule", "active"],
+      "properties": {
+        "rule": { "type": "string" },
+        "active": { "type": "boolean" }
+      }
+    },
+    "WriteAlternative": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["text", "transliteration", "toggled"],
+      "properties": {
+        "text": { "type": "string" },
+        "transliteration": { "type": "string" },
+        "toggled": { "type": "array", "items": { "$ref": "#/$defs/RuleToggle" } }
+      }
+    },
+    "WarningInfo": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["kind", "message", "subject", "span"],
+      "properties": {
+        "kind": { "type": "string" },
+        "message": { "type": "string" },
+        "subject": { "type": ["string", "null"] },
+        "span": { "oneOf": [{ "type": "null" }, { "$ref": "#/$defs/Span" }] }
+      }
+    },
+    "ProfileRef": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["id", "version"],
+      "properties": {
+        "id": { "type": "string" },
+        "version": { "type": "string" }
+      }
+    },
+    "PairingRef": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["id", "phonology", "orthography", "transliteration"],
+      "properties": {
+        "id": { "type": "string" },
+        "phonology": { "$ref": "#/$defs/ProfileRef" },
+        "orthography": { "$ref": "#/$defs/ProfileRef" },
+        "transliteration": { "$ref": "#/$defs/ProfileRef" }
+      }
+    },
+    "BasisRef": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["kind", "text_id", "text"],
+      "properties": {
+        "kind": { "type": "string" },
+        "text_id": { "type": "string" },
+        "text": { "type": "string" }
+      }
+    },
+    "WriteResult": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["text", "transliteration", "direction", "glyphs", "trace", "alternatives", "warnings", "pairing", "basis", "rule_pack_version", "entry_id", "label"],
+      "properties": {
+        "text": { "type": "string" },
+        "transliteration": { "type": "string" },
+        "direction": { "type": "string" },
+        "glyphs": { "type": "array", "items": { "$ref": "#/$defs/GlyphItem" } },
+        "trace": { "type": "array", "items": { "$ref": "#/$defs/TraceStep" } },
+        "alternatives": { "type": "array", "items": { "$ref": "#/$defs/WriteAlternative" } },
+        "warnings": { "type": "array", "items": { "$ref": "#/$defs/WarningInfo" } },
+        "pairing": { "$ref": "#/$defs/PairingRef" },
+        "basis": { "$ref": "#/$defs/BasisRef" },
+        "rule_pack_version": { "type": "string" },
+        "entry_id": { "type": ["string", "null"] },
+        "label": { "$ref": "#/$defs/Label" }
+      }
+    },
+    "ReadCandidate": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["text", "entry_id", "detail", "source", "score", "assumptions", "label"],
+      "properties": {
+        "text": { "type": "string" },
+        "entry_id": { "type": ["string", "null"] },
+        "detail": { "type": ["string", "null"] },
+        "source": { "type": "string" },
+        "score": { "type": "integer" },
+        "assumptions": { "type": "array", "items": { "type": "string" } },
+        "label": { "$ref": "#/$defs/Label" }
+      }
+    },
+    "ReadWord": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["runes", "transliteration", "rune_key", "candidates", "truncated"],
+      "properties": {
+        "runes": { "type": "string" },
+        "transliteration": { "type": "string" },
+        "rune_key": { "type": "string" },
+        "candidates": { "type": "array", "items": { "$ref": "#/$defs/ReadCandidate" } },
+        "truncated": { "type": "boolean" }
+      }
+    },
+    "ReadResult": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["transliteration", "words", "warnings", "pairing", "rule_pack_version", "label"],
+      "properties": {
+        "transliteration": { "type": "string" },
+        "words": { "type": "array", "items": { "$ref": "#/$defs/ReadWord" } },
+        "warnings": { "type": "array", "items": { "$ref": "#/$defs/WarningInfo" } },
+        "pairing": { "oneOf": [{ "type": "null" }, { "$ref": "#/$defs/PairingRef" }] },
+        "rule_pack_version": { "type": "string" },
+        "label": { "$ref": "#/$defs/Label" }
+      }
+    },
+    "TranslitResult": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["script", "output", "reverse", "rule_pack_version"],
+      "properties": {
+        "script": { "type": "string" },
+        "output": { "type": "string" },
+        "reverse": { "type": "boolean" },
+        "rule_pack_version": { "type": "string" }
+      }
+    },
+    "ScriptLetter": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["id", "char", "translit", "aett", "sounds", "disputed"],
+      "properties": {
+        "id": { "type": "string" },
+        "char": { "type": ["string", "null"] },
+        "translit": { "type": "string" },
+        "aett": { "type": ["integer", "null"] },
+        "sounds": { "type": "array", "items": { "type": "string" } },
+        "disputed": { "type": "boolean" }
+      }
+    },
+    "ScriptSummary": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["id", "name", "rule_pack_version", "letters", "row_orders"],
+      "properties": {
+        "id": { "type": "string" },
+        "name": { "type": "string" },
+        "rule_pack_version": { "type": "string" },
+        "letters": { "type": "array", "items": { "$ref": "#/$defs/ScriptLetter" } },
+        "row_orders": {
+          "type": "object",
+          "additionalProperties": { "type": "array", "items": { "type": "string" } }
+        }
+      }
+    },
+    "ProfileSummary": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["id", "version", "target", "sources"],
+      "properties": {
+        "id": { "type": "string" },
+        "version": { "type": "string" },
+        "target": { "type": "string" },
+        "sources": { "type": "array", "items": { "type": "string" } }
+      }
+    },
+    "PairingSummary": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["id", "phonology", "orthography", "transliteration", "default_separator", "default_direction", "default_max_alternatives", "basis"],
+      "properties": {
+        "id": { "type": "string" },
+        "phonology": { "$ref": "#/$defs/ProfileRef" },
+        "orthography": { "$ref": "#/$defs/ProfileRef" },
+        "transliteration": { "$ref": "#/$defs/ProfileRef" },
+        "default_separator": { "type": "string" },
+        "default_direction": { "type": "string" },
+        "default_max_alternatives": { "type": "integer", "minimum": 0 },
+        "basis": { "$ref": "#/$defs/BasisRef" }
+      }
+    },
+    "ProfilesResult": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["rule_pack_version", "phonology", "orthography", "transliteration", "pairings"],
+      "properties": {
+        "rule_pack_version": { "type": "string" },
+        "phonology": { "type": "array", "items": { "$ref": "#/$defs/ProfileSummary" } },
+        "orthography": { "type": "array", "items": { "$ref": "#/$defs/ProfileSummary" } },
+        "transliteration": { "type": "array", "items": { "$ref": "#/$defs/ProfileSummary" } },
+        "pairings": { "type": "array", "items": { "$ref": "#/$defs/PairingSummary" } }
+      }
+    },
+    "PackCountsSummary": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["entries", "senses", "forms", "names", "redirects", "etymology_links", "descendants"],
+      "properties": {
+        "entries": { "type": "integer", "minimum": 0 },
+        "senses": { "type": "integer", "minimum": 0 },
+        "forms": { "type": "integer", "minimum": 0 },
+        "names": { "type": "integer", "minimum": 0 },
+        "redirects": { "type": "integer", "minimum": 0 },
+        "etymology_links": { "type": "integer", "minimum": 0 },
+        "descendants": { "type": "integer", "minimum": 0 }
+      }
+    },
+    "PackSourceSummary": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["id", "name", "licence", "url", "attribution"],
+      "properties": {
+        "id": { "type": "string" },
+        "name": { "type": "string" },
+        "licence": { "type": "string" },
+        "url": { "type": "string" },
+        "attribution": { "type": "string" }
+      }
+    },
+    "PackSummary": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["data_version", "format_major", "format_minor", "languages", "licence", "attribution", "builder_version", "alphabet_rule_pack", "morphology_table_pack", "orthography_majors", "counts", "sources"],
+      "properties": {
+        "data_version": { "type": "string" },
+        "format_major": { "type": "integer", "minimum": 0 },
+        "format_minor": { "type": "integer", "minimum": 0 },
+        "languages": { "type": "array", "items": { "type": "string" } },
+        "licence": { "type": "string" },
+        "attribution": { "type": "string" },
+        "builder_version": { "type": "string" },
+        "alphabet_rule_pack": { "type": ["string", "null"] },
+        "morphology_table_pack": { "type": ["string", "null"] },
+        "orthography_majors": { "type": "object", "additionalProperties": { "type": "integer" } },
+        "counts": { "$ref": "#/$defs/PackCountsSummary" },
+        "sources": { "type": "array", "items": { "$ref": "#/$defs/PackSourceSummary" } }
+      }
+    },
+    "InfoResult": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["sdk_version", "alphabet_version", "morphology_version", "prosody_version", "lexicon_version", "alphabet_rule_pack_version", "morphology_table_pack_version", "prosody_rule_pack_version", "packs", "warnings", "licences", "attribution"],
+      "properties": {
+        "sdk_version": { "type": "string" },
+        "alphabet_version": { "type": "string" },
+        "morphology_version": { "type": "string" },
+        "prosody_version": { "type": "string" },
+        "lexicon_version": { "type": "string" },
+        "alphabet_rule_pack_version": { "type": "string" },
+        "morphology_table_pack_version": { "type": "string" },
+        "prosody_rule_pack_version": { "type": "string" },
+        "packs": { "type": "array", "items": { "$ref": "#/$defs/PackSummary" } },
+        "inscriptions_pack": { "oneOf": [{ "type": "null" }, { "$ref": "#/$defs/InscriptionsPackSummary" }] },
+        "warnings": { "type": "array", "items": { "type": "string" } },
+        "licences": { "type": "array", "items": { "type": "string" } },
+        "attribution": { "type": "array", "items": { "type": "string" } }
+      }
+    },
+    "DataExtractResult": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["language", "output", "total_read", "matched_records", "extract_sha256", "extract_content_sha256"],
+      "properties": {
+        "language": { "type": "string" },
+        "output": { "type": "string" },
+        "total_read": { "type": "integer", "minimum": 0 },
+        "matched_records": { "type": "integer", "minimum": 0 },
+        "extract_sha256": { "type": "string" },
+        "extract_content_sha256": { "type": "string" }
+      }
+    },
+    "DataInstallResult": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["data_version", "languages", "path", "sha256", "signed", "replaced"],
+      "properties": {
+        "data_version": { "type": "string" },
+        "languages": { "type": "array", "items": { "type": "string" } },
+        "path": { "type": "string" },
+        "sha256": { "type": "string" },
+        "signed": { "type": "boolean" },
+        "replaced": { "type": "array", "items": { "type": "string" } }
+      }
+    },
+    "BuildLexiconResult": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["mode", "data_version", "language", "pack_path", "pack_sha256", "manifest_path", "sha256sums_path", "id_map_path", "report_json_path", "report_md_path", "entries", "senses", "forms", "blocking_errors"],
+      "properties": {
+        "mode": { "type": "string" },
+        "data_version": { "type": "string" },
+        "language": { "type": "string" },
+        "pack_path": { "type": "string" },
+        "pack_sha256": { "type": "string" },
+        "manifest_path": { "type": "string" },
+        "sha256sums_path": { "type": "string" },
+        "id_map_path": { "type": ["string", "null"] },
+        "report_json_path": { "type": "string" },
+        "report_md_path": { "type": "string" },
+        "entries": { "type": "integer", "minimum": 0 },
+        "senses": { "type": "integer", "minimum": 0 },
+        "forms": { "type": "integer", "minimum": 0 },
+        "blocking_errors": { "type": "integer", "minimum": 0 }
+      }
+    },
+    "ValidateResult": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["path", "checked"],
+      "properties": {
+        "path": { "type": "string" },
+        "checked": { "type": "array", "items": { "type": "string" } }
+      }
+    },
+    "BuildInscriptionsResult": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "data_version",
+        "lexicon_version",
+        "format",
+        "pack_path",
+        "pack_sha256",
+        "report_json_path",
+        "report_md_path",
+        "sha256sums_path",
+        "inscriptions",
+        "tokens",
+        "accepted_direct",
+        "accepted_compound",
+        "stripped_proposed",
+        "attested_entries",
+        "exempt_tokens_by_reason",
+        "unconvertible_tokens"
+      ],
+      "properties": {
+        "data_version": { "type": "string" },
+        "lexicon_version": { "type": "string" },
+        "format": { "type": "string" },
+        "pack_path": { "type": "string" },
+        "pack_sha256": { "type": "string" },
+        "manifest_path": { "type": ["string", "null"] },
+        "report_json_path": { "type": "string" },
+        "report_md_path": { "type": "string" },
+        "sha256sums_path": { "type": "string" },
+        "inscriptions": { "type": "integer", "minimum": 0 },
+        "tokens": { "type": "integer", "minimum": 0 },
+        "accepted_direct": { "type": "integer", "minimum": 0 },
+        "accepted_compound": { "type": "integer", "minimum": 0 },
+        "stripped_proposed": { "type": "integer", "minimum": 0 },
+        "attested_entries": { "type": "integer", "minimum": 0 },
+        "exempt_tokens_by_reason": { "type": "object", "additionalProperties": { "type": "integer" } },
+        "unconvertible_tokens": { "type": "integer", "minimum": 0 }
+      }
+    },
+    "DiffCounts": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["entries", "senses", "forms", "names", "redirects", "added_entries", "removed_entries", "changed_entries"],
+      "properties": {
+        "entries": { "type": "integer", "minimum": 0 },
+        "senses": { "type": "integer", "minimum": 0 },
+        "forms": { "type": "integer", "minimum": 0 },
+        "names": { "type": "integer", "minimum": 0 },
+        "redirects": { "type": "integer", "minimum": 0 },
+        "added_entries": { "type": "integer", "minimum": 0 },
+        "removed_entries": { "type": "integer", "minimum": 0 },
+        "changed_entries": { "type": "integer", "minimum": 0 }
+      }
+    },
+    "DiffResult": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["data_version", "counts", "new_ids", "removed_ids", "retired_ids"],
+      "properties": {
+        "data_version": { "type": "string" },
+        "previous_data_version": { "type": ["string", "null"] },
+        "alphabet_rule_pack": { "type": ["string", "null"] },
+        "counts": { "$ref": "#/$defs/DiffCounts" },
+        "new_ids": { "type": "array", "items": { "type": "string" } },
+        "removed_ids": { "type": "array", "items": { "type": "string" } },
+        "retired_ids": { "type": "array", "items": { "type": "string" } },
+        "redirected_ids": { "type": "array", "items": { "type": "array", "items": { "type": "string" } } },
+        "unmatched_ids": { "type": "array", "items": { "type": "string" } },
+        "pending_records": { "type": "array", "items": { "type": "string" } },
+        "ambiguous_records": { "type": "array", "items": { "type": "string" } },
+        "unmapped_records": { "type": "array", "items": { "type": "object" } },
+        "without_class": { "type": "array", "items": { "type": "string" } },
+        "unmapped_classes": { "type": "array", "items": { "type": "array", "items": { "type": "string" } } },
+        "needs_override_review": { "type": "array", "items": { "type": "string" } },
+        "stale_changes": { "type": "array", "items": { "type": "string" } },
+        "unreviewed_changes": { "type": "array", "items": { "type": "string" } },
+        "unsourced_changes": { "type": "array", "items": { "type": "string" } },
+        "accepted_form_differences": { "type": "integer", "minimum": 0 },
+        "form_differences": { "type": "array", "items": { "type": "object" } },
+        "spelling_changes": { "type": "array", "items": { "type": "object" } },
+        "changed_fields": { "type": "array", "items": { "type": "object" } },
+        "diagnostics": { "type": "array", "items": { "type": "object" } },
+        "diagnostic_counts": { "type": "object", "additionalProperties": { "type": "integer" } },
+        "errors": { "type": "array", "items": { "type": "object" } },
+        "error_counts": { "type": "object", "additionalProperties": { "type": "integer" } },
+        "source_date_updates": { "type": "array", "items": { "type": "object" } },
+        "suffix_only_wiktionary_cells": { "type": "array", "items": { "type": "string" } },
+        "uncompared_verb_slots": { "type": "array", "items": { "type": "string" } },
+        "unmapped_wiktionary_tags": { "type": "object", "additionalProperties": { "type": "integer" } }
+      }
+    },
+    "SignItem": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["file", "signature"],
+      "properties": {
+        "file": { "type": "string" },
+        "signature": { "type": "string" }
+      }
+    },
+    "SignResult": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["signed"],
+      "properties": {
+        "signed": { "type": "array", "items": { "$ref": "#/$defs/SignItem" } }
+      }
+    },
+    "VerifyResult": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["file", "signature", "kind", "unsigned", "trusted_comment", "verified_packs", "skipped_packs"],
+      "properties": {
+        "file": { "type": "string" },
+        "signature": { "type": ["string", "null"] },
+        "kind": { "type": "string" },
+        "unsigned": { "type": "boolean" },
+        "trusted_comment": { "type": ["string", "null"] },
+        "verified_packs": { "type": "array", "items": { "type": "string" } },
+        "skipped_packs": { "type": "array", "items": { "type": "string" } }
+      }
+    },
+    "VectorsSummaryResult": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["suites", "cases", "files"],
+      "properties": {
+        "suites": { "type": "integer", "minimum": 0 },
+        "cases": { "type": "integer", "minimum": 0 },
+        "files": { "type": "array", "items": { "type": "string" } }
+      }
+    },
+    "EtymologyStep": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["entry", "depth", "via_relation", "text", "links", "descendants"],
+      "properties": {
+        "entry": { "$ref": "#/$defs/EntrySummary" },
+        "depth": { "type": "integer", "minimum": 0 },
+        "via_relation": { "type": ["string", "null"] },
+        "text": { "type": ["string", "null"] },
+        "links": { "type": "array", "items": { "$ref": "#/$defs/EtymologyLink" } },
+        "descendants": { "type": "array", "items": { "$ref": "#/$defs/DescendantNode" } }
+      }
+    },
+    "EtymologyResult": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["root", "steps", "cognates", "descendants", "truncated", "cycle_detected", "label"],
+      "properties": {
+        "root": { "$ref": "#/$defs/EntrySummary" },
+        "steps": { "type": "array", "items": { "$ref": "#/$defs/EtymologyStep" } },
+        "cognates": { "type": "array", "items": { "$ref": "#/$defs/EtymologyLink" } },
+        "descendants": { "type": "array", "items": { "$ref": "#/$defs/DescendantNode" } },
+        "truncated": { "type": "boolean" },
+        "cycle_detected": { "type": "boolean" },
+        "label": { "$ref": "#/$defs/Label" }
+      }
+    },
+    "VerifyReleaseResult": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["data_version", "min_sdk", "pack_name", "language", "format", "size", "sha256", "manifest_trusted_comment", "pack_trusted_comment", "public_key"],
+      "properties": {
+        "data_version": { "type": "string" },
+        "min_sdk": { "type": "string" },
+        "pack_name": { "type": "string" },
+        "language": { "type": "string" },
+        "format": { "type": "string" },
+        "size": { "type": "integer", "minimum": 0 },
+        "sha256": { "type": "string" },
+        "manifest_trusted_comment": { "type": "string" },
+        "pack_trusted_comment": { "type": "string" },
+        "public_key": { "type": "string" }
+      }
+    },
+    "VerifyPackResult": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["size", "sha256", "trusted_comment", "public_key"],
+      "properties": {
+        "size": { "type": "integer", "minimum": 0 },
+        "sha256": { "type": "string" },
+        "trusted_comment": { "type": "string" },
+        "public_key": { "type": "string" }
+      }
+    },
+    "AttestationKind": {
+      "type": "string",
+      "enum": ["direct", "compound"]
+    },
+    "InscriptionSourceInfo": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["database", "version", "archive", "sha256", "downloaded", "url", "licence", "attribution"],
+      "properties": {
+        "database": { "type": "string" },
+        "version": { "type": "string" },
+        "archive": { "type": "string" },
+        "sha256": { "type": "string" },
+        "downloaded": { "type": "string" },
+        "url": { "type": "string" },
+        "licence": { "type": "string" },
+        "attribution": { "type": "string" }
+      }
+    },
+    "InscriptionsCountsSummary": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["inscriptions", "tokens", "accepted_direct", "accepted_compound", "attested_entries"],
+      "properties": {
+        "inscriptions": { "type": "integer", "minimum": 0 },
+        "tokens": { "type": "integer", "minimum": 0 },
+        "accepted_direct": { "type": "integer", "minimum": 0 },
+        "accepted_compound": { "type": "integer", "minimum": 0 },
+        "attested_entries": { "type": "integer", "minimum": 0 }
+      }
+    },
+    "InscriptionsPackSummary": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["data_version", "format_major", "format_minor", "lexicon_version", "alphabet_rule_pack", "builder_version", "source", "counts"],
+      "properties": {
+        "data_version": { "type": "string" },
+        "format_major": { "type": "integer", "minimum": 0 },
+        "format_minor": { "type": "integer", "minimum": 0 },
+        "lexicon_version": { "type": "string" },
+        "alphabet_rule_pack": { "type": "string" },
+        "builder_version": { "type": "string" },
+        "source": { "$ref": "#/$defs/InscriptionSourceInfo" },
+        "counts": { "$ref": "#/$defs/InscriptionsCountsSummary" }
+      }
+    },
+    "AttestationSource": {
+      "oneOf": [
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["kind", "database", "file", "signum"],
+          "properties": {
+            "kind": { "const": "rundata" },
+            "database": { "type": "string" },
+            "file": { "type": "string" },
+            "signum": { "type": "string" }
+          }
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["kind", "page", "url", "dump_date", "lexicon_pack", "term"],
+          "properties": {
+            "kind": { "const": "wiktionary" },
+            "page": { "type": "string" },
+            "url": { "type": "string" },
+            "dump_date": { "type": "string" },
+            "lexicon_pack": { "type": "string" },
+            "term": { "type": ["string", "null"] }
+          }
+        }
+      ]
+    },
+    "Attestation": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["inscription_id", "signum", "object_type", "find_place", "dating", "token_raw", "token_normalised", "kind", "matched_form", "reading", "translation", "basis", "sources"],
+      "properties": {
+        "inscription_id": { "type": "string" },
+        "signum": { "type": "string" },
+        "object_type": { "type": ["string", "null"] },
+        "object_type_sv": { "type": ["string", "null"] },
+        "object_type_en": { "type": ["string", "null"] },
+        "find_place": { "type": ["string", "null"] },
+        "dating": { "type": "string" },
+        "token_raw": { "type": "string" },
+        "token_normalised": { "type": ["string", "null"] },
+        "kind": { "$ref": "#/$defs/AttestationKind" },
+        "matched_form": { "type": "string" },
+        "reading": { "type": ["string", "null"] },
+        "translation": { "type": ["string", "null"] },
+        "basis": { "type": "string" },
+        "sources": { "type": "array", "items": { "$ref": "#/$defs/AttestationSource" } },
+        "transliteration": { "type": "string" },
+        "runes": { "type": ["string", "null"] },
+        "token_span": { "$ref": "#/$defs/Span" },
+        "token_runes_span": { "oneOf": [{ "type": "null" }, { "$ref": "#/$defs/Span" }] }
+      }
+    },
+    "AttestsResult": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["entry_id", "lemma", "pos", "gloss_preview", "label", "attestations", "source"],
+      "properties": {
+        "entry_id": { "type": "string" },
+        "lemma": { "type": "string" },
+        "pos": { "type": "string" },
+        "gloss_preview": { "type": "string" },
+        "label": { "$ref": "#/$defs/Label" },
+        "attestations": { "type": "array", "items": { "$ref": "#/$defs/Attestation" } },
+        "source": { "$ref": "#/$defs/InscriptionSourceInfo" }
+      }
+    },
+    "InscriptionFindPlace": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["place", "parish", "district", "municipality", "country"],
+      "properties": {
+        "place": { "type": ["string", "null"] },
+        "parish": { "type": ["string", "null"] },
+        "district": { "type": ["string", "null"] },
+        "municipality": { "type": ["string", "null"] },
+        "country": { "type": ["string", "null"] }
+      }
+    },
+    "InscriptionObjectInfo": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["object_type", "material_type", "material", "find_place", "current_location", "lost"],
+      "properties": {
+        "object_type": { "type": ["string", "null"] },
+        "object_type_sv": { "type": ["string", "null"] },
+        "object_type_en": { "type": ["string", "null"] },
+        "material_type": { "type": ["string", "null"] },
+        "material_type_sv": { "type": ["string", "null"] },
+        "material_type_en": { "type": ["string", "null"] },
+        "material": { "type": ["string", "null"] },
+        "material_sv": { "type": ["string", "null"] },
+        "material_en": { "type": ["string", "null"] },
+        "find_place": { "$ref": "#/$defs/InscriptionFindPlace" },
+        "current_location": { "type": ["string", "null"] },
+        "lost": { "type": "boolean" }
+      }
+    },
+    "InscriptionDatingInfo": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["text", "period", "year_from", "year_to"],
+      "properties": {
+        "text": { "type": "string" },
+        "period": { "type": "string" },
+        "year_from": { "type": ["integer", "null"] },
+        "year_to": { "type": ["integer", "null"] }
+      }
+    },
+    "InscriptionReadingInfo": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["kind", "language_label", "text", "source_file", "source_signum"],
+      "properties": {
+        "kind": { "type": "string" },
+        "language_label": { "type": "string" },
+        "text": { "type": "string" },
+        "source_file": { "type": "string" },
+        "source_signum": { "type": "string" }
+      }
+    },
+    "InscriptionTokenLinkInfo": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["entry", "kind", "basis", "matched_form", "sources"],
+      "properties": {
+        "entry": { "type": "string" },
+        "kind": { "$ref": "#/$defs/AttestationKind" },
+        "basis": { "type": "string" },
+        "matched_form": { "type": "string" },
+        "sources": { "type": "array", "items": { "$ref": "#/$defs/AttestationSource" } }
+      }
+    },
+    "InscriptionTokenInfo": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["index", "section", "raw", "normalised", "runes", "links"],
+      "properties": {
+        "index": { "type": "integer", "minimum": 0 },
+        "section": { "type": "string" },
+        "raw": { "type": "string" },
+        "normalised": { "type": ["string", "null"] },
+        "runes": { "type": ["string", "null"] },
+        "links": { "type": "array", "items": { "$ref": "#/$defs/InscriptionTokenLinkInfo" } },
+        "span": { "$ref": "#/$defs/Span" },
+        "runes_span": { "oneOf": [{ "type": "null" }, { "$ref": "#/$defs/Span" }] }
+      }
+    },
+    "InscriptionResult": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["id", "signum", "rundata_signum", "other_signa", "object", "dating", "transliteration", "runes", "readings", "tokens", "source"],
+      "properties": {
+        "id": { "type": "string" },
+        "signum": { "type": "string" },
+        "rundata_signum": { "type": "string" },
+        "other_signa": { "type": "array", "items": { "type": "string" } },
+        "object": { "$ref": "#/$defs/InscriptionObjectInfo" },
+        "dating": { "$ref": "#/$defs/InscriptionDatingInfo" },
+        "transliteration": { "type": "string" },
+        "runes": { "type": ["string", "null"] },
+        "readings": { "type": "array", "items": { "$ref": "#/$defs/InscriptionReadingInfo" } },
+        "tokens": { "type": "array", "items": { "$ref": "#/$defs/InscriptionTokenInfo" } },
+        "source": { "$ref": "#/$defs/InscriptionSourceInfo" }
+      }
+    },
+    "InscriptionSummary": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["id", "signum", "find_place", "object_type_sv", "object_type_en", "dating", "transliteration", "runes", "attests_count"],
+      "properties": {
+        "id": { "type": "string" },
+        "signum": { "type": "string" },
+        "find_place": { "$ref": "#/$defs/InscriptionFindPlace" },
+        "object_type_sv": { "type": ["string", "null"] },
+        "object_type_en": { "type": ["string", "null"] },
+        "dating": { "$ref": "#/$defs/InscriptionDatingInfo" },
+        "transliteration": { "type": "string" },
+        "runes": { "type": ["string", "null"] },
+        "attests_count": { "type": "integer", "minimum": 0 }
+      }
+    },
+    "InscriptionsListResult": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["inscriptions", "source"],
+      "properties": {
+        "inscriptions": { "type": "array", "items": { "$ref": "#/$defs/InscriptionSummary" } },
+        "source": { "$ref": "#/$defs/InscriptionSourceInfo" }
+      }
+    },
+    "NameLabelKind": {
+      "type": "string",
+      "enum": ["attested", "known", "new", "guessed"]
+    },
+    "NamePartOrigin": {
+      "oneOf": [
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["kind"],
+          "properties": {
+            "kind": { "const": "attested" }
+          }
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["kind", "rule_id", "weak_evidence"],
+          "properties": {
+            "kind": { "const": "rule" },
+            "rule_id": { "type": "string" },
+            "weak_evidence": { "type": "boolean" }
+          }
+        }
+      ]
+    },
+    "NameEvidenceInfo": {
+      "oneOf": [
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["kind", "entry_id"],
+          "properties": {
+            "kind": { "const": "entry" },
+            "entry_id": { "type": "string" }
+          }
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "required": ["kind", "inscription_id", "signum", "token_index"],
+          "properties": {
+            "kind": { "const": "inscription" },
+            "inscription_id": { "type": "string" },
+            "signum": { "type": ["string", "null"] },
+            "token_index": { "type": "integer", "minimum": 0 }
+          }
+        }
+      ]
+    },
+    "Gender": {
+      "type": "string",
+      "enum": ["masc", "fem", "neut"]
+    },
+    "NameElementPartInfo": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["entry_id", "lemma", "form", "variants", "gloss_preview", "origin", "evidence"],
+      "properties": {
+        "entry_id": { "type": "string" },
+        "lemma": { "type": "string" },
+        "form": { "type": "string" },
+        "variants": { "type": "array", "items": { "type": "string" } },
+        "gloss_preview": { "type": "string" },
+        "origin": { "$ref": "#/$defs/NamePartOrigin" },
+        "evidence": { "type": "array", "items": { "$ref": "#/$defs/NameEvidenceInfo" } }
+      }
+    },
+    "NameWarningInfo": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["part", "rule_id", "message"],
+      "properties": {
+        "part": { "type": "string" },
+        "rule_id": { "type": "string" },
+        "message": { "type": "string" }
+      }
+    },
+    "AttestedNameCitation": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "inscription_id",
+        "signum",
+        "token_index",
+        "object",
+        "find_place",
+        "dating",
+        "carved_form",
+        "carved_runes",
+        "wiktionary_runic",
+        "wiktionary_entry_id"
+      ],
+      "properties": {
+        "inscription_id": { "type": "string" },
+        "signum": { "type": "string" },
+        "token_index": { "type": "integer", "minimum": 0 },
+        "object": { "type": ["string", "null"] },
+        "find_place": { "type": ["string", "null"] },
+        "dating": { "type": ["string", "null"] },
+        "carved_form": { "type": "string" },
+        "carved_runes": { "type": "string" },
+        "wiktionary_runic": { "type": "string" },
+        "wiktionary_entry_id": { "type": ["string", "null"] }
+      }
+    },
+    "NameRunesInfo": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["text", "transliteration", "pairing", "rule_pack_version", "trace", "warnings"],
+      "properties": {
+        "text": { "type": "string" },
+        "transliteration": { "type": "string" },
+        "pairing": { "$ref": "#/$defs/PairingRef" },
+        "rule_pack_version": { "type": "string" },
+        "trace": { "type": "array", "items": { "$ref": "#/$defs/TraceStep" } },
+        "warnings": { "type": "array", "items": { "$ref": "#/$defs/WarningInfo" } }
+      }
+    },
+    "NameResult": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "name",
+        "nominative",
+        "language",
+        "class",
+        "class_label",
+        "gender",
+        "label",
+        "wiktionary_entry_id",
+        "inscriptions",
+        "carved_form",
+        "carved_runes",
+        "first",
+        "second",
+        "warnings",
+        "runes",
+        "paradigm",
+        "inscriptions_attribution"
+      ],
+      "properties": {
+        "name": { "type": "string" },
+        "nominative": { "type": "string" },
+        "language": { "type": "string" },
+        "class": { "type": "string" },
+        "class_label": { "type": "string" },
+        "gender": { "$ref": "#/$defs/Gender" },
+        "label": { "$ref": "#/$defs/NameLabelKind" },
+        "wiktionary_entry_id": { "type": ["string", "null"] },
+        "inscriptions": { "type": "array", "items": { "$ref": "#/$defs/AttestedNameCitation" } },
+        "carved_form": { "type": ["string", "null"] },
+        "carved_runes": { "type": ["string", "null"] },
+        "first": { "$ref": "#/$defs/NameElementPartInfo" },
+        "second": { "$ref": "#/$defs/NameElementPartInfo" },
+        "warnings": { "type": "array", "items": { "$ref": "#/$defs/NameWarningInfo" } },
+        "runes": { "$ref": "#/$defs/NameRunesInfo" },
+        "paradigm": { "type": "array", "items": { "$ref": "#/$defs/ParadigmRow" } },
+        "inscriptions_attribution": { "type": ["string", "null"] }
+      }
+    },
+    "NameElementListItem": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["entry_id", "lemma", "forms", "gloss_preview", "evidence"],
+      "properties": {
+        "entry_id": { "type": "string" },
+        "lemma": { "type": "string" },
+        "forms": { "type": "array", "items": { "type": "string" } },
+        "gloss_preview": { "type": "string" },
+        "evidence": { "type": "array", "items": { "$ref": "#/$defs/NameEvidenceInfo" } }
+      }
+    },
+    "NameSecondElementListItem": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["entry_id", "lemma", "ending_form", "class", "gender", "female_ending", "gloss_preview", "evidence"],
+      "properties": {
+        "entry_id": { "type": "string" },
+        "lemma": { "type": "string" },
+        "ending_form": { "type": "string" },
+        "class": { "type": "string" },
+        "gender": { "$ref": "#/$defs/Gender" },
+        "female_ending": { "type": ["string", "null"] },
+        "gloss_preview": { "type": "string" },
+        "evidence": { "type": "array", "items": { "$ref": "#/$defs/NameEvidenceInfo" } }
+      }
+    },
+    "NameElementsResult": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "language",
+        "dump_date",
+        "inscriptions_release",
+        "first_elements",
+        "second_elements",
+        "inscriptions_attribution"
+      ],
+      "properties": {
+        "language": { "type": "string" },
+        "dump_date": { "type": "string" },
+        "inscriptions_release": { "type": "string" },
+        "first_elements": { "type": "array", "items": { "$ref": "#/$defs/NameElementListItem" } },
+        "second_elements": { "type": "array", "items": { "$ref": "#/$defs/NameSecondElementListItem" } },
+        "inscriptions_attribution": { "type": ["string", "null"] }
+      }
+    }
+  }
+}
