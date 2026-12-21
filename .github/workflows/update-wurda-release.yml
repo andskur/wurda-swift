@@ -22,7 +22,12 @@ jobs:
       - name: Checkout repository
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
-      - name: Fetch latest wurda release checksum
+      - name: Setup Node.js 22
+        uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
+        with:
+          node-version: 22
+
+      - name: Fetch latest wurda release, bindings, and schemas
         id: latest
         env:
           GH_TOKEN: ${{ github.token }}
@@ -48,27 +53,52 @@ jobs:
             echo "changed=false" >> "$GITHUB_OUTPUT"
             exit 0
           fi
-          python3 - <<PY
+          raw_base="https://raw.githubusercontent.com/andskur/wurda/${tag}"
+          curl --fail --location --silent --show-error \
+            "${raw_base}/swift/generated/wurda_ffi.swift" \
+            --output Sources/Wurda/wurda_ffi.swift
+          curl --fail --location --silent --show-error \
+            "${raw_base}/schemas/cli/envelope.schema.json" \
+            --output schemas/cli/envelope.schema.json
+          curl --fail --location --silent --show-error \
+            "${raw_base}/schemas/cli/requests.schema.json" \
+            --output schemas/cli/requests.schema.json
+          node scripts/generate-models.mjs
+          node scripts/generate-models.mjs --check
+          python3 - "${zip_url}" "${checksum}" "${tag}" <<'PY'
           import re
-          p = "Package.swift"
-          text = open(p).read()
+          import sys
+
+          zip_url, checksum, tag = sys.argv[1], sys.argv[2], sys.argv[3]
+
+          pkg = "Package.swift"
+          text = open(pkg).read()
           text = re.sub(
               r'url: "https://github\.com/andskur/wurda/releases/download/[^"]+/WurdaFFI\.xcframework\.zip"',
-              'url: "${zip_url}"',
+              f'url: "{zip_url}"',
               text,
           )
           text = re.sub(
               r'checksum: "[0-9a-f]{64}"',
-              'checksum: "${checksum}"',
+              f'checksum: "{checksum}"',
               text,
           )
-          open(p, "w").write(text)
+          open(pkg, "w").write(text)
+
+          ci = ".github/workflows/ci.yml"
+          ci_text = open(ci).read()
+          ci_text = re.sub(
+              r'WURDA_TAG: "[^"]+"',
+              f'WURDA_TAG: "{tag}"',
+              ci_text,
+          )
+          open(ci, "w").write(ci_text)
           PY
           echo "tag=${tag}" >> "$GITHUB_OUTPUT"
           echo "checksum=${checksum}" >> "$GITHUB_OUTPUT"
           echo "changed=true" >> "$GITHUB_OUTPUT"
 
-      - name: Open update PR
+      - name: Open draft update PR
         if: steps.latest.outputs.changed == 'true'
         env:
           GH_TOKEN: ${{ github.token }}
@@ -79,12 +109,19 @@ jobs:
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git checkout -b "${branch}"
-          git add Package.swift
-          git commit -m "chore: update WurdaFFI to wurda ${TAG}"
+          git add \
+            Package.swift \
+            Sources/Wurda/wurda_ffi.swift \
+            Sources/Wurda/Models.swift \
+            schemas/cli/envelope.schema.json \
+            schemas/cli/requests.schema.json \
+            .github/workflows/ci.yml
+          git commit -m "chore: update WurdaFFI, bindings, and schemas to wurda ${TAG}"
           git push origin "${branch}" --force-with-lease
           gh pr list --head "${branch}" --state open --json number --jq '.[0].number' | grep -q . && exit 0
           gh pr create \
+            --draft \
             --base main \
             --head "${branch}" \
             --title "chore: update WurdaFFI to wurda ${TAG}" \
-            --body "Updates \`Package.swift\` to point at \`wurda ${TAG}\` (\`WurdaFFI.xcframework.zip\`, SHA-256 \`${CHECKSUM}\`)."
+            --body "Updates \`Package.swift\`, \`Sources/Wurda/wurda_ffi.swift\`, \`schemas/cli/*.schema.json\`, \`Sources/Wurda/Models.swift\`, and \`WURDA_TAG\` in \`.github/workflows/ci.yml\` to match \`wurda ${TAG}\` (\`WurdaFFI.xcframework.zip\`, SHA-256 \`${CHECKSUM}\`). Note: because this PR is opened with \`GITHUB_TOKEN\`, GitHub Actions does not run \`pull_request\` workflows automatically; branch protection on \`main\` blocks merging until CI runs and passes (for example by closing and reopening the PR or pushing a follow-up commit)."

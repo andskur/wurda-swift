@@ -3,17 +3,30 @@ import XCTest
 @testable import Wurda
 
 final class WurdaTests: XCTestCase {
+    private struct MissingPacksError: Error, CustomStringConvertible {
+        let description: String
+    }
+
     private static func packsDirectory() throws -> URL {
-        if let env = ProcessInfo.processInfo.environment["WURDA_PACKS_DIR"], !env.isEmpty {
-            return URL(fileURLWithPath: env, isDirectory: true)
+        let env = ProcessInfo.processInfo.environment
+        let isCI = env["CI"] == "true"
+        let url: URL
+        if let customPath = env["WURDA_PACKS_DIR"], !customPath.isEmpty {
+            url = URL(fileURLWithPath: customPath, isDirectory: true)
+        } else {
+            let repoRoot = URL(fileURLWithPath: #filePath)
+                .deletingLastPathComponent()
+                .deletingLastPathComponent()
+                .deletingLastPathComponent()
+            url = repoRoot.appendingPathComponent("Packs", isDirectory: true)
         }
-        let repoRoot = URL(fileURLWithPath: #filePath)
-            .deletingLastPathComponent()
-            .deletingLastPathComponent()
-            .deletingLastPathComponent()
-        let url = repoRoot.appendingPathComponent("Packs", isDirectory: true)
         guard FileManager.default.fileExists(atPath: url.path) else {
-            throw XCTSkip("Signed packs not found at \(url.path). Run scripts/fetch-packs.sh first.")
+            let msg = "Signed packs not found at \(url.path). Run scripts/fetch-packs.sh first."
+            if isCI {
+                XCTFail(msg)
+                throw MissingPacksError(description: msg)
+            }
+            throw XCTSkip(msg)
         }
         return url
     }
