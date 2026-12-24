@@ -112,25 +112,27 @@ jobs:
         run: ./scripts/fetch-packs.sh
 
       - name: Build local WurdaFFI.xcframework and check size gate # OLD-NORSE-STAGE-DEP
+        working-directory: .wurda-src
         env:
           CARGO_TARGET_DIR: ${{ github.workspace }}/.wurda-src/target-swift
         run: |
-          .wurda-src/swift/scripts/build-xcframework.sh "${GITHUB_WORKSPACE}/.wurda-src/target-swift/xcframework"
+          ./swift/scripts/build-xcframework.sh "${GITHUB_WORKSPACE}/.wurda-src/target-swift/xcframework"
           zip_bytes=$(stat -f%z "${GITHUB_WORKSPACE}/.wurda-src/target-swift/xcframework/WurdaFFI.xcframework.zip")
           gate_bytes=16873117
           echo "WurdaFFI.xcframework.zip: ${zip_bytes} B (gate <= ${gate_bytes} B)"
           test "${zip_bytes}" -le "${gate_bytes}"
-          rm -rf LocalXCFramework/WurdaFFI.xcframework
-          mkdir -p LocalXCFramework
-          cp -R "${GITHUB_WORKSPACE}/.wurda-src/target-swift/xcframework/WurdaFFI.xcframework" LocalXCFramework/WurdaFFI.xcframework
+          rm -rf "${GITHUB_WORKSPACE}/LocalXCFramework/WurdaFFI.xcframework"
+          mkdir -p "${GITHUB_WORKSPACE}/LocalXCFramework"
+          cp -R "${GITHUB_WORKSPACE}/.wurda-src/target-swift/xcframework/WurdaFFI.xcframework" "${GITHUB_WORKSPACE}/LocalXCFramework/WurdaFFI.xcframework"
           echo "WURDA_LOCAL_XCFRAMEWORK=1" >> "$GITHUB_ENV"
           echo "WURDA_XCFRAMEWORK_PATH=LocalXCFramework/WurdaFFI.xcframework" >> "$GITHUB_ENV"
 
       - name: Build fixture pack from pinned wurda CLI # OLD-NORSE-STAGE-DEP
+        working-directory: .wurda-src
         run: |
           mkdir -p /tmp/wurda-ci
-          cargo build --manifest-path .wurda-src/Cargo.toml --locked --release --features authoring --bin wurda
-          node .wurda-src/wasm/tests/build-fixture.mjs .wurda-src/target/release/wurda /tmp/wurda-ci/fixture.wpk
+          cargo build --locked --release --features authoring --bin wurda
+          node wasm/tests/build-fixture.mjs target/release/wurda /tmp/wurda-ci/fixture.wpk
           echo "WURDA_VECTORS_DIR=${GITHUB_WORKSPACE}/.wurda-src/tests/vectors" >> "$GITHUB_ENV"
           echo "WURDA_FIXTURE_PACK=/tmp/wurda-ci/fixture.wpk" >> "$GITHUB_ENV"
 
