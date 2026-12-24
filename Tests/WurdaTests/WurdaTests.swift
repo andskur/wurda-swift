@@ -272,4 +272,386 @@ final class WurdaTests: XCTestCase {
         let ins = try wurda.inscription("DR 12")
         XCTAssertEqual(ins.signum, "DR 12")
     }
+
+    // MARK: - Old Norse, Multi-Pack, Catalog, and 0.6.0 Compatibility
+
+    private static func oldNorsePackURL() throws -> URL {
+        let env = ProcessInfo.processInfo.environment
+        let requirePack = env["WURDA_REQUIRE_OLD_NORSE_PACK"] == "1"
+        let url: URL
+        if let customPath = env["WURDA_OLD_NORSE_PACK"], !customPath.isEmpty {
+            url = URL(fileURLWithPath: customPath)
+        } else {
+            let repoRoot = URL(fileURLWithPath: #filePath)
+                .deletingLastPathComponent()
+                .deletingLastPathComponent()
+                .deletingLastPathComponent()
+            url = repoRoot
+                .appendingPathComponent("Packs", isDirectory: true)
+                .appendingPathComponent("wurda-lexicon-non-2026.12.24-1.wpk")
+        }
+        guard FileManager.default.fileExists(atPath: url.path) else {
+            let msg = "Old Norse preview pack not found at \(url.path). Set WURDA_OLD_NORSE_PACK to run dual-pack tests."
+            if requirePack {
+                XCTFail(msg)
+                throw MissingPacksError(description: msg)
+            }
+            throw XCTSkip(msg)
+        }
+        return url
+    }
+
+    private static func openDualPacks() throws -> (Wurda, URL, URL, URL) {
+        let dir = try packsDirectory()
+        let pgmcURL = dir.appendingPathComponent("wurda-lexicon-gem-pro-2026.10.01-3.wpk")
+        let nonURL = try oldNorsePackURL()
+        let inscriptionsURL = dir.appendingPathComponent("wurda-inscriptions-2026.12.20-1.wpk")
+        let wurda = try Wurda(
+            lexicons: [pgmcURL, nonURL],
+            inscriptions: inscriptionsURL,
+            verify: .developmentOnly
+        )
+        return (wurda, pgmcURL, nonURL, inscriptionsURL)
+    }
+
+    func testZeroSixSourceCompatibility() throws {
+        // Verifies 0.6.0 initialiser signatures compile unchanged after adding optional fields.
+        let label = Label(kind: .reconstructed, inscriptions: [], checkedAgainst: nil)
+        let sense = SenseItem(id: "s1", glosses: [], tags: [])
+        XCTAssertEqual(label.kind, .reconstructed)
+        XCTAssertNil(label.dictionarySources)
+        XCTAssertNil(sense.label)
+
+        let dir = try Self.packsDirectory()
+        let lexiconURL = dir.appendingPathComponent("wurda-lexicon-gem-pro-2026.10.01-3.wpk")
+        let inscriptionsURL = dir.appendingPathComponent("wurda-inscriptions-2026.12.20-1.wpk")
+        let wurda = try Wurda(lexicon: lexiconURL, inscriptions: inscriptionsURL, verify: .signed)
+        XCTAssertEqual(try wurda.info().packs.count, 1)
+    }
+
+    func testCatalogLanguagesScriptsAndVariants() throws {
+        let wurda = try Self.openRealPacks()
+        let catalog = try wurda.catalog()
+        let supported = try wurda.supportedLanguages()
+        XCTAssertEqual(catalog.languages, supported)
+
+        XCTAssertGreaterThanOrEqual(catalog.languages.count, 2)
+        XCTAssertEqual(catalog.languages[0].code, "gem-pro")
+        XCTAssertEqual(catalog.languages[0].name, "Proto-Germanic")
+        XCTAssertTrue(catalog.languages[0].hasLoadedPack)
+        XCTAssertEqual(catalog.languages[0].defaultVariant?.pairingId, "gem-pro.elder-futhark")
+
+        let oldNorse = try XCTUnwrap(catalog.language("non"))
+        XCTAssertEqual(oldNorse.name, "Old Norse")
+        XCTAssertFalse(oldNorse.hasLoadedPack)
+        XCTAssertEqual(
+            oldNorse.variants.map(\.pairingId),
+            [
+                "non.younger-futhark.long-branch",
+                "non.younger-futhark.short-twig",
+                "non.younger-futhark.staveless",
+            ]
+        )
+        for variant in oldNorse.variants {
+            XCTAssertEqual(variant.keyFamily, "younger-futhark")
+        }
+
+        let staveless = try XCTUnwrap(catalog.variant(pairingId: "non.younger-futhark.staveless"))
+        XCTAssertTrue(staveless.requiresSpecialFont)
+        let fontNote = try XCTUnwrap(staveless.fontNote)
+        XCTAssertTrue(fontNote.contains("BabelStone Runic Staveless"), fontNote)
+        XCTAssertTrue(fontNote.contains("OFL 1.1"), fontNote)
+
+        let longBranch = try XCTUnwrap(catalog.variant(pairingId: "non.younger-futhark.long-branch"))
+        XCTAssertFalse(longBranch.requiresSpecialFont)
+        XCTAssertNil(longBranch.fontNote)
+    }
+
+    func testDuplicateLanguagePackThrowsClearError() throws {
+        let dir = try Self.packsDirectory()
+        let pgmcURL = dir.appendingPathComponent("wurda-lexicon-gem-pro-2026.10.01-3.wpk")
+        let pgmcData = try Data(contentsOf: pgmcURL)
+
+        XCTAssertThrowsError(try Wurda(lexicons: [pgmcURL, pgmcURL], verify: .signed)) { error in
+            guard let wurdaError = error as? WurdaError else {
+                XCTFail("Expected WurdaError, got \(error)")
+                return
+            }
+            XCTAssertEqual(wurdaError.code, .duplicateLanguage)
+            XCTAssertTrue(wurdaError.message.contains("gem-pro"), wurdaError.message)
+        }
+
+        XCTAssertThrowsError(try Wurda(packs: [pgmcData, pgmcData])) { error in
+            guard let wurdaError = error as? WurdaError else {
+                XCTFail("Expected WurdaError, got \(error)")
+                return
+            }
+            XCTAssertEqual(wurdaError.code, .duplicateLanguage)
+            XCTAssertTrue(wurdaError.message.contains("gem-pro"), wurdaError.message)
+        }
+    }
+
+    func testMultiLexiconSignatureVerification() throws {
+        let dir = try Self.packsDirectory()
+        let pgmcURL = dir.appendingPathComponent("wurda-lexicon-gem-pro-2026.10.01-3.wpk")
+        let sigURL = dir.appendingPathComponent("wurda-lexicon-gem-pro-2026.10.01-3.wpk.minisig")
+
+        let tempDir = FileManager.default.temporaryDirectory
+            .appendingPathComponent("wurda-swift-multi-\(UUID().uuidString)", isDirectory: true)
+        try FileManager.default.createDirectory(at: tempDir, withIntermediateDirectories: true)
+        defer { try? FileManager.default.removeItem(at: tempDir) }
+
+        let unsignedURL = tempDir.appendingPathComponent("second-unsigned.wpk")
+        try FileManager.default.copyItem(at: pgmcURL, to: unsignedURL)
+
+        // Signed mode refuses if any pack in the list lacks a signature.
+        XCTAssertThrowsError(try Wurda(lexicons: [pgmcURL, unsignedURL], verify: .signed)) { error in
+            guard let wurdaError = error as? WurdaError else {
+                XCTFail("Expected WurdaError, got \(error)")
+                return
+            }
+            XCTAssertEqual(wurdaError.code, .signature)
+        }
+
+        // Tampering the first pack still fails even under .developmentOnly because its .minisig exists.
+        var tamperedBytes = try Data(contentsOf: pgmcURL)
+        tamperedBytes[tamperedBytes.count - 1] ^= 0xFF
+        let tamperedURL = tempDir.appendingPathComponent("tampered.wpk")
+        let tamperedSigURL = tempDir.appendingPathComponent("tampered.wpk.minisig")
+        try tamperedBytes.write(to: tamperedURL)
+        try FileManager.default.copyItem(at: sigURL, to: tamperedSigURL)
+
+        XCTAssertThrowsError(try Wurda(lexicons: [tamperedURL], verify: .developmentOnly)) { error in
+            guard let wurdaError = error as? WurdaError else {
+                XCTFail("Expected WurdaError, got \(error)")
+                return
+            }
+            XCTAssertEqual(wurdaError.code, .signature)
+        }
+    }
+
+    func testPacklessOldNorseWriteReadAndMetre() throws {
+        let wurda = try Wurda(packs: [])
+
+        let lb = try wurda.write(WriteRequest(textOrId: "konungʀ", pairing: "non.younger-futhark.long-branch"))
+        XCTAssertEqual(lb.text, "ᚴᚢᚾᚢᚴᛦ")
+        XCTAssertEqual(lb.transliteration, "kunukR")
+
+        let st = try wurda.write(WriteRequest(textOrId: "konungʀ", pairing: "non.younger-futhark.short-twig"))
+        XCTAssertEqual(st.text, "ᚴᚢᚿᚢᚴᛧ")
+        XCTAssertEqual(st.transliteration, "kunukR")
+
+        let sl = try wurda.write(WriteRequest(textOrId: "konungʀ", pairing: "non.younger-futhark.staveless"))
+        XCTAssertEqual(sl.text, "ᚴᚢᚿᚢᚴᛦ")
+        XCTAssertEqual(sl.transliteration, "kunukR")
+        XCTAssertTrue(sl.warnings.contains(where: { $0.kind == "font_required" }))
+
+        let read = try wurda.read(ReadRequest(runes: "ᚴᚢᚾᚢᚴᛦ", pairing: "non.younger-futhark.long-branch", maxCandidates: 5))
+        XCTAssertEqual(read.transliteration, "kunukR")
+        XCTAssertFalse(read.words.isEmpty)
+
+        let metres = try wurda.metres()
+        XCTAssertFalse(metres.metres.isEmpty)
+        let havamal = try wurda.metre(MetreRequest(
+            language: "non",
+            metre: "ljodahattr",
+            text: "Deyr fé\ndeyja frændr\ndeyr sjálfr it sama\nek veit einn\nat aldri deyr\ndómr um dauðan hvern"
+        ))
+        XCTAssertEqual(havamal.language, "non")
+        XCTAssertFalse(havamal.metres.isEmpty)
+    }
+
+    func testDualPackOpenAndReopenLater() throws {
+        let dir = try Self.packsDirectory()
+        let pgmcURL = dir.appendingPathComponent("wurda-lexicon-gem-pro-2026.10.01-3.wpk")
+        let nonURL = try Self.oldNorsePackURL()
+        let inscriptionsURL = dir.appendingPathComponent("wurda-inscriptions-2026.12.20-1.wpk")
+
+        // Start with Proto-Germanic only.
+        let single = try Wurda(lexicon: pgmcURL, inscriptions: inscriptionsURL, verify: .signed)
+        XCTAssertEqual(try single.info().packs.count, 1)
+        XCTAssertEqual(try single.catalog().loadedLanguages.map(\.code), ["gem-pro"])
+
+        // Add the Old Norse pack later by opening a new immutable instance with both URLs.
+        let dual = try Wurda(lexicons: [pgmcURL, nonURL], inscriptions: inscriptionsURL, verify: .developmentOnly)
+        let info = try dual.info()
+        XCTAssertEqual(info.packs.count, 2)
+        XCTAssertEqual(try dual.catalog().loadedLanguages.map(\.code), ["gem-pro", "non"])
+    }
+
+    func testDualPackSearchSwordAndWolf() throws {
+        let (wurda, _, _, _) = try Self.openDualPacks()
+
+        for query in ["sword", "wolf"] {
+            let pgmcHits = try wurda.search(SearchRequest(query: query, language: "gem-pro", limit: 10))
+            XCTAssertFalse(pgmcHits.hits.isEmpty, "gem-pro search '\(query)' returned no hits")
+            XCTAssertTrue(pgmcHits.hits.allSatisfy { $0.language == "gem-pro" })
+
+            let nonHits = try wurda.search(SearchRequest(query: query, language: "non", limit: 10))
+            XCTAssertFalse(nonHits.hits.isEmpty, "non search '\(query)' returned no hits")
+            XCTAssertTrue(nonHits.hits.allSatisfy { $0.language == "non" })
+            XCTAssertTrue(nonHits.hits.allSatisfy { $0.label.kind == .attested })
+            let firstSources = nonHits.hits.first?.label.dictionarySources ?? []
+            XCTAssertFalse(firstSources.isEmpty, "non '\(query)' missing dictionary_sources")
+        }
+
+        let nonWolf = try wurda.search(SearchRequest(query: "wolf", language: "non", limit: 10))
+        XCTAssertTrue(nonWolf.hits.contains(where: { $0.entryId == "non/ulfr-1" }))
+        let nonSword = try wurda.search(SearchRequest(query: "sword", language: "non", limit: 10))
+        XCTAssertTrue(nonSword.hits.contains(where: { $0.entryId == "non/sverd-1" }))
+    }
+
+    func testOldNorseTablesAndOptionalFields() throws {
+        let (wurda, _, _, _) = try Self.openDualPacks()
+
+        // dagr: entry label is attested with dictionary sources; table form degi is reconstructed (Wiktionary origin) with Definite=Def forms present.
+        let dagr = try wurda.paradigm("non/dagr-1")
+        XCTAssertEqual(dagr.label.kind, .attested)
+        XCTAssertFalse((dagr.label.dictionarySources ?? []).isEmpty)
+        XCTAssertNil(dagr.noTableReason)
+        let dagrDatSg = dagr.rows
+            .first(where: { $0.slot.contains("Case=Dat") && $0.slot.contains("Number=Sing") && $0.slot.contains("Definite=Ind") })?
+            .forms ?? []
+        XCTAssertTrue(dagrDatSg.contains(where: { $0.form == "degi" && $0.origin == "wiktionary" && $0.label.kind == .reconstructed }), "dagrDatSg=\(dagrDatSg)")
+        let dagrDefNomSg = dagr.rows
+            .first(where: { $0.slot.contains("Case=Nom") && $0.slot.contains("Number=Sing") && $0.slot.contains("Definite=Def") })?
+            .forms ?? []
+        XCTAssertTrue(dagrDefNomSg.contains(where: { $0.form == "dagrinn" }), "dagrDefNomSg=\(dagrDefNomSg)")
+
+        // kona: genitive plural kvenna.
+        let kona = try wurda.paradigm("non/kona-1")
+        let konaGenPl = kona.rows
+            .first(where: { $0.slot.contains("Case=Gen") && $0.slot.contains("Number=Plur") && $0.slot.contains("Definite=Ind") })?
+            .forms.map(\.form) ?? []
+        XCTAssertTrue(konaGenPl.contains("kvenna"), "konaGenPl=\(konaGenPl)")
+
+        // bera: mediopassive -sk forms (Voice=Mid).
+        let bera = try wurda.paradigm("non/bera-2")
+        let midRows = bera.rows.filter { $0.slot.contains("Voice=Mid") }
+        XCTAssertFalse(midRows.isEmpty, "expected Voice=Mid rows on non/bera-2")
+        let allMidForms = midRows.flatMap { $0.forms.map(\.form) }
+        XCTAssertTrue(allMidForms.contains("berask"), "allMidForms=\(allMidForms)")
+        XCTAssertTrue(allMidForms.contains("barsk"), "allMidForms=\(allMidForms)")
+
+        // stubbr: no safe table reason on both entry and paradigm.
+        let stubbrParadigm = try wurda.paradigm("non/stubbr-1")
+        XCTAssertTrue(stubbrParadigm.rows.isEmpty)
+        XCTAssertNotNil(stubbrParadigm.noTableReason)
+
+        let stubbrEntry = try wurda.entry(EntryRequest(idOrLemma: "non/stubbr-1", withRunes: true))
+        guard case .found(let stubbrDetail) = stubbrEntry else {
+            XCTFail("Expected .found for non/stubbr-1")
+            return
+        }
+        XCTAssertNotNil(stubbrDetail.noTableReason)
+        XCTAssertEqual(stubbrDetail.label.kind, .attested)
+        XCTAssertFalse((stubbrDetail.label.dictionarySources ?? []).isEmpty)
+
+        // ulfr: word label carries dictionary sources; senses list Wiktionary first and Zoega below via gloss source.
+        let ulfrEntry = try wurda.entry(EntryRequest(idOrLemma: "non/ulfr-1", withRunes: true))
+        guard case .found(let ulfrDetail) = ulfrEntry else {
+            XCTFail("Expected .found for non/ulfr-1")
+            return
+        }
+        XCTAssertEqual(ulfrDetail.label.kind, .attested)
+        XCTAssertEqual(ulfrDetail.label.dictionarySources, ["English Wiktionary", "Zoega (1910)"])
+        XCTAssertGreaterThanOrEqual(ulfrDetail.senses.count, 2)
+        XCTAssertEqual(ulfrDetail.senses[0].glosses.first?.source.kind, "wiktionary")
+        XCTAssertEqual(ulfrDetail.senses[1].glosses.first?.source.kind, "work")
+        XCTAssertEqual(ulfrDetail.senses[1].glosses.first?.source.work, "zoega-1910")
+
+        // Verify optional SenseItem.label decodes when present in JSON.
+        let senseJSON = """
+        {"id":"s1","glosses":[],"tags":[],"label":{"kind":"attested","inscriptions":[],"checked_against":null,"dictionary_sources":["Zoega (1910)"]}}
+        """
+        let decodedSense = try JSONDecoder().decode(SenseItem.self, from: Data(senseJSON.utf8))
+        XCTAssertEqual(decodedSense.label?.kind, .attested)
+        XCTAssertEqual(decodedSense.label?.dictionarySources, ["Zoega (1910)"])
+    }
+
+    func testOldNorseKonungrThreeVariants() throws {
+        let (wurda, _, _, _) = try Self.openDualPacks()
+
+        let byId = try wurda.write(WriteRequest(textOrId: "non/konungr-1"))
+        let variants = try XCTUnwrap(byId.variants)
+        XCTAssertEqual(variants.count, 3)
+
+        let expected: [(pairingId: String, runes: String, translit: String)] = [
+            ("non.younger-futhark.long-branch", "ᚴᚢᚾᚢᚴᛦ", "kunukR"),
+            ("non.younger-futhark.short-twig", "ᚴᚢᚿᚢᚴᛧ", "kunukR"),
+            ("non.younger-futhark.staveless", "ᚴᚢᚿᚢᚴᛦ", "kunukR"),
+        ]
+
+        for exp in expected {
+            let v = try XCTUnwrap(variants.first(where: { $0.pairingId == exp.pairingId }))
+            XCTAssertEqual(v.text, exp.runes)
+            XCTAssertEqual(v.transliteration, exp.translit)
+            XCTAssertTrue(v.text.hasSuffix("ᛦ") || v.text.hasSuffix("ᛧ"), "expected yr-rune suffix on \(v.text)")
+
+            let direct = try wurda.write(WriteRequest(textOrId: "non/konungr-1", pairing: exp.pairingId))
+            XCTAssertEqual(direct.text, exp.runes)
+            XCTAssertEqual(direct.transliteration, exp.translit)
+            if exp.pairingId.hasSuffix("staveless") {
+                XCTAssertTrue(direct.warnings.contains(where: { $0.kind == "font_required" }))
+            }
+        }
+    }
+
+    func testCrossLinksUlfrAndWulfaz() throws {
+        let (wurda, _, _, _) = try Self.openDualPacks()
+
+        guard case .found(let ulfr) = try wurda.entry(EntryRequest(idOrLemma: "non/ulfr-1", withRunes: true)) else {
+            XCTFail("Expected .found for non/ulfr-1")
+            return
+        }
+        let ulfrLinks = ulfr.crossLinks ?? []
+        XCTAssertTrue(
+            ulfrLinks.contains(where: { $0.entryId == "gem-pro/wulfaz-1" && $0.language == "gem-pro" }),
+            "ulfrLinks=\(ulfrLinks)"
+        )
+
+        guard case .found(let wulfaz) = try wurda.entry(EntryRequest(idOrLemma: "gem-pro/wulfaz-1", withRunes: true)) else {
+            XCTFail("Expected .found for gem-pro/wulfaz-1")
+            return
+        }
+        let wulfazLinks = wulfaz.crossLinks ?? []
+        XCTAssertTrue(
+            wulfazLinks.contains(where: { $0.entryId == "non/ulfr-1" && $0.language == "non" }),
+            "wulfazLinks=\(wulfazLinks)"
+        )
+    }
+
+    func testDualPackConcurrentCalls() async throws {
+        let (wurda, _, _, _) = try Self.openDualPacks()
+        try await withThrowingTaskGroup(of: Bool.self) { group in
+            for i in 0..<24 {
+                group.addTask {
+                    switch i % 8 {
+                    case 0:
+                        return try wurda.search(SearchRequest(query: "wolf", language: "gem-pro", limit: 3)).hits.first?.entryId == "gem-pro/wulfaz-1"
+                    case 1:
+                        return try wurda.search(SearchRequest(query: "wolf", language: "non", limit: 10)).hits.contains(where: { $0.entryId == "non/ulfr-1" })
+                    case 2:
+                        return try wurda.paradigm("non/dagr-1").rows.contains(where: { $0.forms.contains(where: { $0.form == "degi" }) })
+                    case 3:
+                        return try wurda.paradigm("gem-pro/wulfaz-1").rows.contains(where: { $0.forms.contains(where: { $0.form == "wulfamaz" }) })
+                    case 4:
+                        return try wurda.write(WriteRequest(textOrId: "non/konungr-1")).variants?.count == 3
+                    case 5:
+                        return try wurda.read(ReadRequest(runes: "ᚴᚢᚾᚢᚴᛦ", pairing: "non.younger-futhark.long-branch")).transliteration == "kunukR"
+                    case 6:
+                        return try wurda.catalog().loadedLanguages.count == 2
+                    default:
+                        if case .found(let detail) = try wurda.entry(EntryRequest(idOrLemma: "non/ulfr-1", withRunes: true)) {
+                            return (detail.crossLinks ?? []).contains(where: { $0.entryId == "gem-pro/wulfaz-1" })
+                        }
+                        return false
+                    }
+                }
+            }
+            for try await ok in group {
+                XCTAssertTrue(ok)
+            }
+        }
+    }
 }
