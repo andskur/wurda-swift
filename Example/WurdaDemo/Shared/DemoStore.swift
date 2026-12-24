@@ -5,18 +5,22 @@ import Wurda
 @MainActor
 final class DemoStore: ObservableObject {
     @Published var wurda: Wurda?
+    @Published var catalog: Catalog?
     @Published var loadError: String?
+    @Published var hasOldNorsePreview: Bool = false
 
     init() {
         loadPacks()
     }
 
     func loadPacks() {
-        guard let lexiconURL = Bundle.main.url(
+        guard let pgmcURL = Bundle.main.url(
             forResource: "wurda-lexicon-gem-pro-2026.10.01-3",
             withExtension: "wpk"
         ) else {
             loadError = "Lexicon pack not found in app bundle. Run scripts/fetch-packs.sh before building."
+            catalog = nil
+            hasOldNorsePreview = false
             return
         }
 
@@ -25,11 +29,60 @@ final class DemoStore: ObservableObject {
             withExtension: "wpk"
         )
 
+        #if DEBUG
+        let oldNorseURL = Self.debugOldNorsePackURL()
+        if let oldNorseURL {
+            // Confirm the Proto-Germanic pack carries its signature before opening with .developmentOnly.
+            let pgmcSigURL = URL(fileURLWithPath: pgmcURL.path + ".minisig")
+            guard FileManager.default.fileExists(atPath: pgmcSigURL.path) else {
+                loadError = "Missing signature file for the Proto-Germanic lexicon pack."
+                catalog = nil
+                hasOldNorsePreview = false
+                return
+            }
+            do {
+                let instance = try Wurda(
+                    lexicons: [pgmcURL, oldNorseURL],
+                    inscriptions: inscriptionsURL,
+                    verify: .developmentOnly
+                )
+                wurda = instance
+                catalog = try instance.catalog()
+                hasOldNorsePreview = (catalog?.loadedLanguages.contains(where: { $0.code == "non" }) == true)
+                loadError = nil
+            } catch {
+                loadError = String(describing: error)
+                catalog = nil
+                hasOldNorsePreview = false
+            }
+            return
+        }
+        #endif
+
         do {
-            wurda = try Wurda(lexicon: lexiconURL, inscriptions: inscriptionsURL, verify: .signed)
+            let instance = try Wurda(lexicon: pgmcURL, inscriptions: inscriptionsURL, verify: .signed)
+            wurda = instance
+            catalog = try instance.catalog()
+            hasOldNorsePreview = false
             loadError = nil
         } catch {
             loadError = String(describing: error)
+            catalog = nil
+            hasOldNorsePreview = false
         }
     }
+
+    #if DEBUG
+    private static func debugOldNorsePackURL() -> URL? {
+        if let envPath = ProcessInfo.processInfo.environment["WURDA_OLD_NORSE_PACK"],
+           !envPath.isEmpty,
+           FileManager.default.fileExists(atPath: envPath) {
+            return URL(fileURLWithPath: envPath)
+        }
+        return Bundle.main.url(
+            forResource: "wurda-lexicon-non-2026.12.24-1",
+            withExtension: "wpk"
+        )
+    }
+    #endif
 }
