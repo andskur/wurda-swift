@@ -272,4 +272,47 @@ final class WurdaTests: XCTestCase {
         let ins = try wurda.inscription("DR 12")
         XCTAssertEqual(ins.signum, "DR 12")
     }
+
+    func testMultiInscriptionsPacksOrderAndAttribution() throws {
+        let packsDir = URL(fileURLWithPath: ProcessInfo.processInfo.environment["WURDA_PACKS_DIR"] ?? "Packs")
+        let lexURL = packsDir.appendingPathComponent("wurda-lexicon-gem-pro-2026.10.01-3.wpk")
+        let rundataURL = packsDir.appendingPathComponent("wurda-inscriptions-2026.12.20-1.wpk")
+        let contURL = packsDir.appendingPathComponent("wurda-inscriptions-continental-2026.12.24-2.wpk")
+        guard FileManager.default.fileExists(atPath: lexURL.path),
+              FileManager.default.fileExists(atPath: rundataURL.path),
+              FileManager.default.fileExists(atPath: contURL.path) else {
+            throw XCTSkip("Signed multi-corpus packs not found in \(packsDir.path)")
+        }
+
+        let oldOnly = try Wurda(lexicon: lexURL, inscriptions: [rundataURL], verify: .signed)
+        XCTAssertEqual(try oldOnly.inscriptions().inscriptions.count, 278)
+
+        let newOnly = try Wurda(lexicon: lexURL, inscriptions: [contURL], verify: .signed)
+        XCTAssertEqual(try newOnly.inscriptions().inscriptions.count, 151)
+        let sg97 = try newOnly.inscription("SG-97")
+        XCTAssertEqual(sg97.signum, "SG-97")
+        XCTAssertTrue(sg97.source.database.lowercased().contains("runesdb"))
+        XCTAssertFalse(sg97.source.database.lowercased().contains("rundata"))
+
+        let bothFwd = try Wurda(lexicon: lexURL, inscriptions: [rundataURL, contURL], verify: .signed)
+        let bothRev = try Wurda(lexicon: lexURL, inscriptions: [contURL, rundataURL], verify: .signed)
+        XCTAssertEqual(try bothFwd.inscriptions().inscriptions.count, 429)
+        XCTAssertEqual(try bothRev.inscriptions().inscriptions.count, 429)
+        XCTAssertEqual(
+            try bothFwd.inscriptions().inscriptions.map(\.id),
+            try bothRev.inscriptions().inscriptions.map(\.id)
+        )
+
+        let kambazFwd = try bothFwd.attestations("kambaz")
+        let kambazRev = try bothRev.attestations("kambaz")
+        XCTAssertEqual(kambazFwd.attestations.map(\.inscriptionId), ["erofris-nl-4", "sg-36"])
+        XCTAssertEqual(kambazFwd.attestations.map(\.inscriptionId), kambazRev.attestations.map(\.inscriptionId))
+        XCTAssertTrue(kambazFwd.source.database.lowercased().contains("runesdb"))
+        XCTAssertFalse(kambazFwd.source.database.lowercased().contains("rundata"))
+
+        let harjaz = try bothFwd.attestations("harjaz")
+        XCTAssertFalse(harjaz.attestations.isEmpty)
+        XCTAssertTrue(harjaz.source.version.lowercased().contains("rundata"))
+        XCTAssertFalse(harjaz.source.database.lowercased().contains("runesdb"))
+    }
 }
