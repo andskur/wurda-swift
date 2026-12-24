@@ -14,7 +14,7 @@ permissions:
   contents: read
 
 env:
-  WURDA_TAG: "v0.4.1"
+  WURDA_TAG: "v0.6.0"
 
 jobs:
   checks:

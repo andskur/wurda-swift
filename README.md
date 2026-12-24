@@ -43,7 +43,7 @@ This package ships **no data**. Every app supplies its own signed `.wpk` pack fi
 import Foundation
 import Wurda
 
-guard let lexiconURL = Bundle.main.url(forResource: "wurda-lexicon-gem-pro-2026.10.01-2", withExtension: "wpk") else {
+guard let lexiconURL = Bundle.main.url(forResource: "wurda-lexicon-gem-pro-2026.10.01-3", withExtension: "wpk") else {
     fatalError("Missing lexicon pack")
 }
 let inscriptionsURL = Bundle.main.url(forResource: "wurda-inscriptions-2026.12.20-1", withExtension: "wpk")
@@ -62,7 +62,7 @@ Store downloaded packs and their `.minisig` files in `Application Support/wurda/
 ## Licences and Attribution
 
 - **Code** (`wurda` and `wurda-swift`): MPL-2.0.
-- **Lexicon pack** (`wurda-lexicon-gem-pro-2026.10.01-2.wpk`): CC BY-SA 4.0. Required attribution: `English Wiktionary contributors via kaikki.org (wiktextract; Tatu Ylonen, LREC 2022) and Wurda contributors, CC BY-SA 4.0`.
+- **Lexicon pack** (`wurda-lexicon-gem-pro-2026.10.01-3.wpk`): CC BY-SA 4.0. Required attribution: `English Wiktionary contributors via kaikki.org (wiktextract; Tatu Ylonen, LREC 2022) and Wurda contributors, CC BY-SA 4.0`.
 - **Inscriptions pack** (`wurda-inscriptions-2026.12.20-1.wpk`): ODbL-1.0 AND DbCL-1.0. Required attribution: `Based on the Scandinavian Runic-text Database, Uppsala University (ODbL), https://www.uu.se/institution/nordiska-sprak/forskning/projekt/samnordisk-runtextdatabas`.
 
 ## Development

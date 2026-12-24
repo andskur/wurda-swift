@@ -5,7 +5,7 @@ import XCTest
 final class WurdaDemoTests: XCTestCase {
     private func openBundledWurda() throws -> Wurda {
         guard let lexiconURL = Bundle.main.url(
-            forResource: "wurda-lexicon-gem-pro-2026.10.01-2",
+            forResource: "wurda-lexicon-gem-pro-2026.10.01-3",
             withExtension: "wpk"
         ) else {
             throw XCTSkip("Lexicon pack missing from app bundle; run scripts/fetch-packs.sh first.")

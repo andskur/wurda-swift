@@ -109,6 +109,21 @@ public final class Wurda: Sendable {
         try callEncoded("etymology", request)
     }
 
+    /// Returns the merged descendant tree, full language names, and counts for an entry ID.
+    public func descendants(_ request: DescendantsRequest) throws -> DescendantsResult {
+        try callEncoded("descendants", request)
+    }
+
+    /// Convenience overload returning the merged descendant tree for an entry ID string.
+    public func descendants(_ id: String) throws -> DescendantsResult {
+        try descendants(DescendantsRequest(id: id))
+    }
+
+    /// Returns the bundled map from Wiktionary language codes to full English display names.
+    public func languageNames() throws -> LanguageNamesResult {
+        try callNoArg("language_names")
+    }
+
     /// Returns stored paradigm forms in slot order for an entry ID.
     public func paradigm(_ request: ParadigmRequest) throws -> ParadigmResult {
         try callEncoded("forms", request)
@@ -147,6 +162,11 @@ public final class Wurda: Sendable {
     /// Finds lexicon lemmas that rhyme with the query word.
     public func rhyme(_ request: RhymeRequest) throws -> RhymeResult {
         try callEncoded("rhyme", request)
+    }
+
+    /// Compares 2 to 8 words side by side.
+    public func compare(_ request: CompareRequest) throws -> CompareResult {
+        try callEncoded("compare", request)
     }
 
     /// Returns accepted attesting inscriptions for an entry ID or headword lemma.

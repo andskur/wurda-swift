@@ -52,6 +52,14 @@
         "max_depth": { "type": "integer", "minimum": 0 }
       }
     },
+    "DescendantsRequest": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["id"],
+      "properties": {
+        "id": { "type": "string" }
+      }
+    },
     "ParadigmRequest": {
       "type": "object",
       "additionalProperties": false,
@@ -102,6 +110,20 @@
         "reverse": { "type": "boolean" }
       }
     },
+    "CompareRequest": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["words"],
+      "properties": {
+        "words": {
+          "type": "array",
+          "minItems": 2,
+          "maxItems": 8,
+          "items": { "type": "string" }
+        },
+        "language": { "type": ["string", "null"] }
+      }
+    },
     "AlliterateRequest": {
       "type": "object",
       "additionalProperties": false,
@@ -142,6 +164,33 @@
         "female": { "type": "boolean" },
         "language": { "type": ["string", "null"] },
         "pairing": { "type": ["string", "null"] }
+      }
+    },
+    "MetreStressMark": {
+      "type": "string",
+      "enum": ["stressed", "unstressed"]
+    },
+    "MetreWordInput": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": ["form"],
+      "properties": {
+        "form": { "type": "string" },
+        "entry_id": { "type": ["string", "null"] },
+        "stress": { "oneOf": [{ "type": "null" }, { "$ref": "#/$defs/MetreStressMark" }] },
+        "line_break_after": { "type": "boolean" }
+      }
+    },
+    "MetreRequest": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "language": { "type": ["string", "null"] },
+        "metre": { "type": ["string", "null"] },
+        "text": { "type": ["string", "null"] },
+        "words": { "oneOf": [{ "type": "null" }, { "type": "array", "items": { "$ref": "#/$defs/MetreWordInput" } }] },
+        "inscription": { "type": ["string", "null"] },
+        "section": { "type": ["string", "null"] }
       }
     }
   }

@@ -33,7 +33,7 @@ final class WurdaTests: XCTestCase {
 
     private static func openRealPacks() throws -> Wurda {
         let dir = try packsDirectory()
-        let lexiconURL = dir.appendingPathComponent("wurda-lexicon-gem-pro-2026.10.01-2.wpk")
+        let lexiconURL = dir.appendingPathComponent("wurda-lexicon-gem-pro-2026.10.01-3.wpk")
         let inscriptionsURL = dir.appendingPathComponent("wurda-inscriptions-2026.12.20-1.wpk")
         return try Wurda(lexicon: lexiconURL, inscriptions: inscriptionsURL, verify: .signed)
     }
@@ -98,8 +98,8 @@ final class WurdaTests: XCTestCase {
 
     func testTamperedPackRejectedBySignatureCheck() throws {
         let dir = try Self.packsDirectory()
-        let lexiconURL = dir.appendingPathComponent("wurda-lexicon-gem-pro-2026.10.01-2.wpk")
-        let sigURL = dir.appendingPathComponent("wurda-lexicon-gem-pro-2026.10.01-2.wpk.minisig")
+        let lexiconURL = dir.appendingPathComponent("wurda-lexicon-gem-pro-2026.10.01-3.wpk")
+        let sigURL = dir.appendingPathComponent("wurda-lexicon-gem-pro-2026.10.01-3.wpk.minisig")
 
         let tempDir = FileManager.default.temporaryDirectory
             .appendingPathComponent("wurda-swift-tamper-\(UUID().uuidString)", isDirectory: true)
@@ -205,5 +205,71 @@ final class WurdaTests: XCTestCase {
         XCTAssertEqual(name.carvedRunes, "ᚺᛚᛖᚹᚨᚷᚨᛊᛏᛁᛉ")
         XCTAssertEqual(name.label, .attested)
         XCTAssertTrue(name.inscriptions.contains(where: { $0.signum == "DR 12" }))
+
+        let newName = try wurda.buildName(NameRequest(first: "wulfaz", second: "harjaz"))
+        XCTAssertEqual(newName.name, "Wulfaharjaz")
+        XCTAssertEqual(newName.label, .new)
+    }
+
+    func testDescendantsRomanAndLanguageNamesOnRealPacks() throws {
+        let wurda = try Self.openRealPacks()
+        let names = try wurda.languageNames()
+        XCTAssertEqual(names.count, 405)
+        XCTAssertEqual(names["gmq-pro"], "Proto-Norse")
+        XCTAssertEqual(names["got"], "Gothic")
+        XCTAssertEqual(names["yi"], "Yiddish")
+
+        let tree = try wurda.descendants("gem-pro/hurna-1")
+        XCTAssertEqual(tree.entryId, "gem-pro/hurna-1")
+        XCTAssertEqual(tree.languageCount, 37)
+
+        var foundRomans: [String: (term: String, roman: String)] = [:]
+        func walk(_ nodes: [MergedDescendant]) {
+            for node in nodes {
+                for t in node.terms {
+                    if let roman = t.roman {
+                        foundRomans[node.lang] = (t.term, roman)
+                    }
+                }
+                walk(node.children)
+            }
+        }
+        walk(tree.nodes)
+        XCTAssertEqual(foundRomans["gmq-pro"]?.term, "ᚺᛟᚱᚾᚨ")
+        XCTAssertEqual(foundRomans["gmq-pro"]?.roman, "horna")
+        XCTAssertEqual(foundRomans["got"]?.term, "𐌷𐌰𐌿𐍂𐌽")
+        XCTAssertEqual(foundRomans["got"]?.roman, "haurn")
+        XCTAssertEqual(foundRomans["yi"]?.term, "האָרן")
+        XCTAssertEqual(foundRomans["yi"]?.roman, "horn")
+    }
+
+    func testCompareAndRemainingOperationsOnRealPacks() throws {
+        let wurda = try Self.openRealPacks()
+        let compared = try wurda.compare(CompareRequest(words: ["gem-pro/hurna-1", "gem-pro/swerda-1"]))
+        if case .compared(let payload) = compared {
+            XCTAssertEqual(payload.words.count, 2)
+        } else {
+            XCTFail("Expected .compared result")
+        }
+
+        let etym = try wurda.etymology(EtymologyRequest(id: "gem-pro/hurna-1", maxDepth: 2))
+        XCTAssertEqual(etym.root.id, "gem-pro/hurna-1")
+
+        let analysed = try wurda.analyse(AnalyseRequest(form: "swerdamaz"))
+        XCTAssertFalse(analysed.analyses.isEmpty)
+
+        let read = try wurda.read(ReadRequest(runes: "ᚺᚢᚱᚾᚨ"))
+        XCTAssertEqual(read.transliteration, "hurna")
+        let readHildiz = try wurda.read(ReadRequest(runes: "ᚺᛁᛚᛞᛁᛉ", pairing: "gem-pro.elder-futhark"))
+        XCTAssertFalse(readHildiz.words.isEmpty, "readHildiz=\(readHildiz)")
+
+        let allit = try wurda.alliterate(AlliterateRequest(word: "harjaz", limit: 5))
+        XCTAssertFalse(allit.hits.isEmpty, "allit=\(allit)")
+
+        let rhyme = try wurda.rhyme(RhymeRequest(word: "harjaz", limit: 5))
+        XCTAssertFalse(rhyme.hits.isEmpty, "rhyme=\(rhyme)")
+
+        let ins = try wurda.inscription("DR 12")
+        XCTAssertEqual(ins.signum, "DR 12")
     }
 }
