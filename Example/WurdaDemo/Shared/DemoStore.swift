@@ -13,7 +13,7 @@ final class DemoStore: ObservableObject {
 
     func loadPacks() {
         guard let lexiconURL = Bundle.main.url(
-            forResource: "wurda-lexicon-gem-pro-2026.10.01-2",
+            forResource: "wurda-lexicon-gem-pro-2026.10.01-3",
             withExtension: "wpk"
         ) else {
             loadError = "Lexicon pack not found in app bundle. Run scripts/fetch-packs.sh before building."

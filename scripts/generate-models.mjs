@@ -151,19 +151,21 @@ function swiftType(schema, contextName = "") {
 }
 
 function emitStringEnum(name, values) {
+  const caseNames = new Set(values.map((v) => enumCaseName(v)));
+  const fallbackCase = caseNames.has("unknown") ? "unrecognized" : "unknown";
   const lines = [];
   lines.push(`public enum ${name}: Codable, Sendable, Equatable, Hashable {`);
   for (const val of values) {
     lines.push(`    case ${enumCaseName(val)}`);
   }
-  lines.push(`    case unknown(String)`);
+  lines.push(`    case ${fallbackCase}(String)`);
   lines.push("");
   lines.push(`    public var rawValue: String {`);
   lines.push(`        switch self {`);
   for (const val of values) {
     lines.push(`        case .${enumCaseName(val)}: return ${JSON.stringify(val)}`);
   }
-  lines.push(`        case .unknown(let raw): return raw`);
+  lines.push(`        case .${fallbackCase}(let raw): return raw`);
   lines.push(`        }`);
   lines.push(`    }`);
   lines.push("");
@@ -172,7 +174,7 @@ function emitStringEnum(name, values) {
   for (const val of values) {
     lines.push(`        case ${JSON.stringify(val)}: self = .${enumCaseName(val)}`);
   }
-  lines.push(`        default: self = .unknown(rawValue)`);
+  lines.push(`        default: self = .${fallbackCase}(rawValue)`);
   lines.push(`        }`);
   lines.push(`    }`);
   lines.push("");
@@ -218,6 +220,42 @@ function emitEntryResult() {
             try container.encode(detail, forKey: .found)
         case .ambiguous(let summaries):
             try container.encode(summaries, forKey: .ambiguous)
+        case .unknown(let raw):
+            try raw.encode(to: encoder)
+        }
+    }
+}`;
+}
+
+function emitCompareResult() {
+  return `public enum CompareResult: Codable, Sendable, Equatable {
+    case compared(ComparePayload)
+    case ambiguous(CompareAmbiguous)
+    case unknown(JSONValue)
+
+    private enum CodingKeys: String, CodingKey {
+        case compared
+        case ambiguous
+    }
+
+    public init(from decoder: Decoder) throws {
+        let container = try decoder.container(keyedBy: CodingKeys.self)
+        if let payload = try container.decodeIfPresent(ComparePayload.self, forKey: .compared) {
+            self = .compared(payload)
+        } else if let ambiguous = try container.decodeIfPresent(CompareAmbiguous.self, forKey: .ambiguous) {
+            self = .ambiguous(ambiguous)
+        } else {
+            self = .unknown(try JSONValue(from: decoder))
+        }
+    }
+
+    public func encode(to encoder: Encoder) throws {
+        var container = encoder.container(keyedBy: CodingKeys.self)
+        switch self {
+        case .compared(let payload):
+            try container.encode(payload, forKey: .compared)
+        case .ambiguous(let ambiguous):
+            try container.encode(ambiguous, forKey: .ambiguous)
         case .unknown(let raw):
             try raw.encode(to: encoder)
         }
@@ -524,8 +562,13 @@ function generate(schemaDir) {
       emittedCount++;
       if (name === "EntryResult") {
         chunks.push(emitEntryResult());
+      } else if (name === "CompareResult") {
+        chunks.push(emitCompareResult());
       } else if (name === "AttestationSource") {
         chunks.push(emitAttestationSource());
+      } else if (schema.type === "object" && !schema.properties && schema.additionalProperties && typeof schema.additionalProperties === "object") {
+        const valType = swiftType(schema.additionalProperties);
+        chunks.push(`public typealias ${name} = [String: ${valType}]`);
       } else if (schema.enum && schema.enum.every((v) => typeof v === "string")) {
         chunks.push(emitStringEnum(name, schema.enum));
       } else if (schema.oneOf) {
