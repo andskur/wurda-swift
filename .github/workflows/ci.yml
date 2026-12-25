@@ -14,7 +14,7 @@ permissions:
   contents: read
 
 env:
-  WURDA_REF: "21e497480f76ebfea804891d055a5120e712b588" # OLD-NORSE-STAGE-DEP
+  WURDA_REF: "06884fd235f5a98360ef9c48bd63c108d1fd2940" # GOTHIC-STAGE-DEP
 
 jobs:
   checks:
@@ -118,7 +118,7 @@ jobs:
         run: |
           ./swift/scripts/build-xcframework.sh "${GITHUB_WORKSPACE}/.wurda-src/target-swift/xcframework"
           zip_bytes=$(stat -f%z "${GITHUB_WORKSPACE}/.wurda-src/target-swift/xcframework/WurdaFFI.xcframework.zip")
-          gate_bytes=17200000
+          gate_bytes=17450000
           echo "WurdaFFI.xcframework.zip: ${zip_bytes} B (gate <= ${gate_bytes} B)"
           test "${zip_bytes}" -le "${gate_bytes}"
           rm -rf "${GITHUB_WORKSPACE}/LocalXCFramework/WurdaFFI.xcframework"
@@ -134,7 +134,9 @@ jobs:
           cargo build --locked --release --features authoring --bin wurda
           node wasm/tests/build-fixture.mjs target/release/wurda /tmp/wurda-ci/fixture.wpk
           echo "WURDA_VECTORS_DIR=${GITHUB_WORKSPACE}/.wurda-src/tests/vectors" >> "$GITHUB_ENV"
+          node wasm/tests/build-gothic-fixture.mjs target/release/wurda /tmp/wurda-ci/fixture-got.wpk
           echo "WURDA_FIXTURE_PACK=/tmp/wurda-ci/fixture.wpk" >> "$GITHUB_ENV"
+          echo "WURDA_GOTHIC_FIXTURE_PACK=/tmp/wurda-ci/fixture-got.wpk" >> "$GITHUB_ENV"
 
       - name: Build and test Swift package (real packs and conformance vectors)
         env:

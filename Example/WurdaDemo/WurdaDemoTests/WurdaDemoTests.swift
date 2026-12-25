@@ -56,10 +56,10 @@ final class WurdaDemoTests: XCTestCase {
         XCTAssertEqual(name.label, .attested)
     }
 
-    func testCatalogListsBothLanguagesAndVariants() throws {
+    func testCatalogListsLanguagesAndVariants() throws {
         let wurda = try openBundledWurda()
         let catalog = try wurda.catalog()
-        XCTAssertEqual(catalog.languages.map(\.code), ["gem-pro", "non"])
+        XCTAssertEqual(catalog.languages.map(\.code), ["gem-pro", "got", "non"])
 
         let oldNorse = try XCTUnwrap(catalog.language("non"))
         XCTAssertEqual(oldNorse.variants.count, 3)

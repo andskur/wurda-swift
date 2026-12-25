@@ -44,6 +44,7 @@ WURDA_LOCAL_XCFRAMEWORK=1 WURDA_XCFRAMEWORK_PATH=LocalXCFramework/WurdaFFI.xcfra
 | --- | --- | --- | --- |
 | `wurda-lexicon-gem-pro-2026.10.01-3.wpk` | Proto-Germanic (`gem-pro`) | Signed release | 4,766,611 B |
 | `wurda-lexicon-non-2026.12.24-1.wpk` | Old Norse (`non`) | Unsigned preview (not committed or published) | 4,946,554 B |
+| `wurda-lexicon-got-2026.12.25-1.wpk` | Gothic (`got`) | Unsigned preview (not committed or published) | 1,927,714 B |
 | `wurda-inscriptions-2026.12.20-1.wpk` | Elder Futhark inscriptions | Signed release | 213,032 B |
 
 The Old Norse preview pack uses pack format 2.3 and requires the `old-norse` engine build.
@@ -103,6 +104,24 @@ for lang in catalog.languages {
 
 Staveless (Hälsinge) runes have no separate Unicode code points (L2/24-129). `ScriptSummary.fontNote` and `RuneVariantInfo.fontNote` report that apps need **BabelStone Runic Staveless** (OFL 1.1, mapping `m` to `U+16D8` and `R` to `U+16E6`) or another compatible staveless font to display staveless shapes. This package does not bundle any font.
 
+## Gothic
+
+Gothic has two variants: the Gothic alphabet (`got.gothic`, the default) and the Elder Futhark (`got.elder-futhark`, a convention of Wurda). `LanguageInfo.variants` puts a language's own writing before conventions. Gothic letters need a font with the Unicode Gothic block, such as Noto Sans Gothic, and lie outside the basic plane, so count `Character` or `unicodeScalars`, never UTF-16 units.
+
+A table form that occurs in the Gothic Bible is `attested` and has `ParadigmForm.inText`:
+
+```swift
+let dags = try wurda.paradigm("got/dags-1")
+for form in dags.rows.flatMap(\.forms) {
+    if let place = form.inText, form.label.kind == .attested {
+        print(form.form, place.verses.first ?? "", place.fit) // .severalCells: the text does not tell the cells apart
+    }
+}
+print(dags.text?.edition ?? "") // Show the edition wherever verses are shown.
+```
+
+`fit == .severalWords` means that other words share the spelling, and the form stays reconstructed.
+
 ## Real Release Output Examples
 
 Captured with a release build of `wurda` on `old-norse` (`83abd65`), `wurda-lexicon-gem-pro-2026.10.01-3.wpk`, and preview pack `wurda-lexicon-non-2026.12.24-1.wpk` (SHA-256 `5754c2935ee05dee9ba4a7afc34ffdd44cf7d9abf6ee495089f1181d5673fdc1`):
@@ -161,13 +180,14 @@ Measured with `WurdaDemoTests.testMeasureOpenTimeAndMemory` (5 runs for median o
 
 `Example/WurdaDemo` provides a language picker (from `catalog().loadedLanguages`), search in both languages, an entry view showing dictionary sources, cross-language links (`non/ulfr-1` and `gem-pro/wulfaz-1`), inflection tables or missing-table reasons, and a runes view with all three Younger Futhark variants and the staveless font note. The name builder tab is Proto-Germanic only.
 
-The unsigned Old Norse preview pack is copied and opened **only in Debug builds**. Release builds exclude unsigned `.wpk` files in the `Copy Signed Packs` build phase and only call `Wurda(lexicon:inscriptions:verify: .signed)`.
+The unsigned Old Norse and Gothic preview packs are copied and opened **only in Debug builds**. Release builds exclude unsigned `.wpk` files in the `Copy Signed Packs` build phase and only call `Wurda(lexicon:inscriptions:verify: .signed)`.
 
 ## Licences and Attribution
 
 - **Code** (`wurda` and `wurda-swift`): MPL-2.0.
 - **Proto-Germanic lexicon pack** (`wurda-lexicon-gem-pro-2026.10.01-3.wpk`): CC BY-SA 4.0. Required attribution: `English Wiktionary contributors via kaikki.org (wiktextract; Tatu Ylonen, LREC 2022) and Wurda contributors, CC BY-SA 4.0`.
 - **Old Norse preview pack** (`wurda-lexicon-non-2026.12.24-1.wpk`): CC BY-SA 4.0 (Wiktionary) and Public Domain text (Zoega 1910). Engine attribution: `English Wiktionary contributors via kaikki.org (wiktextract; Tatu Ylonen, LREC 2022), CC BY-SA 4.0; Geir T. Zoega, A Concise Dictionary of Old Icelandic (1910), public domain text; Wurda contributors`. Release mode with Zoega stays blocked until digital-text provenance is confirmed.
+- **Gothic preview pack** (`wurda-lexicon-got-2026.12.25-1.wpk`): CC BY-SA 4.0 (Wiktionary). Verse numbers come from W. Streitberg, *Die gotische Bibel* (1919), in the edition of Project Wulfila, University of Antwerp. A release with verses stays blocked until the project agrees.
 - **Inscriptions pack** (`wurda-inscriptions-2026.12.20-1.wpk`): ODbL-1.0 AND DbCL-1.0. Required attribution: `Based on the Scandinavian Runic-text Database, Uppsala University (ODbL), https://www.uu.se/institution/nordiska-sprak/forskning/projekt/samnordisk-runtextdatabas`.
 - **Optional staveless font** (not bundled): BabelStone Runic Staveless, SIL OFL 1.1.
 
@@ -188,6 +208,7 @@ WURDA_LOCAL_XCFRAMEWORK=1 \
 WURDA_XCFRAMEWORK_PATH=LocalXCFramework/WurdaFFI.xcframework \
 WURDA_OLD_NORSE_PACK=/path/to/wurda-lexicon-non-2026.12.24-1.wpk \
 WURDA_REQUIRE_OLD_NORSE_PACK=1 \
+WURDA_GOTHIC_FIXTURE_PACK=/path/to/fixture-got.wpk \
 CI=true \
 swift test --disable-keychain
 ```

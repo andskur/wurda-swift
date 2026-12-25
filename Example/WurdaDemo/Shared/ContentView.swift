@@ -185,6 +185,11 @@ struct EntryView: View {
                                 .font(.caption)
                                 .foregroundStyle(.secondary)
                         }
+                        if let place = detail.inText, let verse = place.verses.first {
+                            Text("In the \(place.text): \(verse)")
+                                .font(.caption)
+                                .foregroundStyle(.secondary)
+                        }
                     }
 
                     if let runes = detail.runes {
@@ -259,13 +264,20 @@ struct EntryView: View {
                     }
 
                     if let paradigm, !paradigm.rows.isEmpty {
-                        Section("Forms (\(paradigm.label.kind.rawValue))") {
+                        Section(paradigm.text == nil ? "Forms (\(paradigm.label.kind.rawValue))" : "Forms") {
                             ForEach(paradigm.rows, id: \.slot) { row in
                                 VStack(alignment: .leading, spacing: 2) {
                                     HStack {
                                         Text(row.slot).font(.caption).foregroundStyle(.secondary)
                                         Spacer()
                                         Text(row.forms.map(\.form).joined(separator: ", "))
+                                    }
+                                    ForEach(row.forms.filter { $0.label.kind == .attested }, id: \.form) { form in
+                                        if let place = form.inText, let verse = place.verses.first {
+                                            Text("\(form.form): attested, \(verse)")
+                                                .font(.caption2)
+                                                .foregroundStyle(.secondary)
+                                        }
                                     }
                                     let origins = Set(row.forms.map(\.origin)).sorted().joined(separator: ", ")
                                     if !origins.isEmpty {
@@ -448,12 +460,15 @@ struct RunesView: View {
                 if let first = catalog.language(newLang)?.defaultVariant {
                     selectedPairing = first.pairingId
                 }
-                if newLang == "non" && wordInput == "wulfaz" {
-                    wordInput = "non/konungr-1"
-                    runesInput = "ᚴᚢᚾᚢᚴᛦ"
-                } else if newLang == "gem-pro" && wordInput == "non/konungr-1" {
-                    wordInput = "wulfaz"
-                    runesInput = "ᚹᚢᛚᚠᚨᛉ"
+                // Swap the example word, unless the person typed their own.
+                let examples = [
+                    "gem-pro": ("wulfaz", "ᚹᚢᛚᚠᚨᛉ"),
+                    "non": ("non/konungr-1", "ᚴᚢᚾᚢᚴᛦ"),
+                    "got": ("got/wulfs-1", "𐍅𐌿𐌻𐍆𐍃"),
+                ]
+                if let example = examples[newLang],
+                   examples.values.contains(where: { $0.0 == wordInput }) {
+                    (wordInput, runesInput) = example
                 }
                 runWrite()
             }
