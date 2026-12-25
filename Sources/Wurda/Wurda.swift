@@ -52,15 +52,29 @@ public final class Wurda: Sendable {
         inscriptions: URL? = nil,
         verify: Verification = .signed
     ) throws {
-        let inscriptionsPacks: [URL] = inscriptions.map { [$0] } ?? []
-        try self.init(lexicons: lexicons, inscriptions: inscriptionsPacks, verify: verify)
+        let lexiconData = try lexicons.map { try Self.loadAndVerifyPack(at: $0, verify: verify) }
+        let inscriptionsData: Data?
+        if let inscriptionsURL = inscriptions {
+            inscriptionsData = try Self.loadAndVerifyPack(at: inscriptionsURL, verify: verify)
+        } else {
+            inscriptionsData = nil
+        }
+        try self.init(packs: lexiconData, inscriptions: inscriptionsData)
     }
 
-    /// Opens a `Wurda` instance from one or more lexicon packs and any number of
-    /// inscriptions packs, such as the Elder Futhark, Viking Age and medieval Gotland ones.
+    /// Opens a `Wurda` instance from a lexicon pack URL and multiple inscriptions pack URLs.
+    public convenience init(
+        lexicon: URL,
+        inscriptions: [URL],
+        verify: Verification = .signed
+    ) throws {
+        try self.init(lexicons: [lexicon], inscriptions: inscriptions, verify: verify)
+    }
+
+    /// Opens a `Wurda` instance from one or more lexicon packs (one per language) and
+    /// multiple inscriptions pack URLs.
     ///
-    /// Signatures are checked for every pack as described for `init(lexicons:inscriptions:verify:)`
-    /// with a single inscriptions pack.
+    /// Signatures are checked for every pack as in the initializers above.
     public convenience init(
         lexicons: [URL],
         inscriptions: [URL],
@@ -68,7 +82,7 @@ public final class Wurda: Sendable {
     ) throws {
         let lexiconData = try lexicons.map { try Self.loadAndVerifyPack(at: $0, verify: verify) }
         let inscriptionsData = try inscriptions.map { try Self.loadAndVerifyPack(at: $0, verify: verify) }
-        try self.init(packs: lexiconData, inscriptionsPacks: inscriptionsData)
+        try self.init(packs: lexiconData, inscriptions: inscriptionsData)
     }
 
     /// Opens a `Wurda` instance from raw pack bytes.
@@ -77,17 +91,29 @@ public final class Wurda: Sendable {
     /// files or the network, callers must verify detached `.minisig` signatures first
     /// using `Wurda.verifyPack(_:signature:)` or
     /// `Wurda.verifyRelease(manifest:manifestSig:pack:packSig:)`.
-    public convenience init(packs: [Data], inscriptions: Data? = nil) throws {
-        let inscriptionsPacks: [Data] = inscriptions.map { [$0] } ?? []
-        try self.init(packs: packs, inscriptionsPacks: inscriptionsPacks)
+    public init(packs: [Data], inscriptions: Data? = nil) throws {
+        do {
+            self.core = try WurdaCore.open(packs: packs, inscriptionsPack: inscriptions)
+        } catch let error as WurdaFfiError {
+            switch error {
+            case .Envelope(let envelopeJSON):
+                if let envelope = try? Self.decoder.decode(RawEnvelope<JSONValue>.self, from: Data(envelopeJSON.utf8)),
+                   let wurdaError = envelope.error {
+                    throw wurdaError
+                }
+                throw WurdaError(
+                    code: .pack,
+                    message: envelopeJSON,
+                    details: Self.emptyDetails()
+                )
+            }
+        }
     }
 
-    /// Opens a `Wurda` instance from raw pack bytes with any number of inscriptions packs.
-    ///
-    /// As with `init(packs:inscriptions:)`, callers must verify signatures first.
-    public init(packs: [Data], inscriptionsPacks: [Data]) throws {
+    /// Opens a `Wurda` instance from raw lexicon pack bytes and multiple inscriptions pack buffers.
+    public init(packs: [Data], inscriptions: [Data]) throws {
         do {
-            self.core = try WurdaCore.openMulti(packs: packs, inscriptionsPacks: inscriptionsPacks)
+            self.core = try WurdaCore.openMulti(packs: packs, inscriptionsPacks: inscriptions)
         } catch let error as WurdaFfiError {
             switch error {
             case .Envelope(let envelopeJSON):
