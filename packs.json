@@ -1,0 +1,74 @@
+{
+  "gem-pro": {
+    "repo": "andskur/wurda-lexicon-data",
+    "tag": "2026.10.01-3",
+    "file": "wurda-lexicon-gem-pro-2026.10.01-3.wpk",
+    "sha256": "31629cc663c1408b14a251d6878e9f76ee0de342876592b913d2a5574c0179bd",
+    "sig": "wurda-lexicon-gem-pro-2026.10.01-3.wpk.minisig",
+    "sigSha256": "7c655ee7384f1cb84a58a0a83541c89b168ab28951e7a4a29be21df9058fa36b",
+    "demo": true
+  },
+  "proto-norse": {
+    "repo": "andskur/wurda-inscriptions",
+    "tag": "2026.12.20-1",
+    "file": "wurda-inscriptions-2026.12.20-1.wpk",
+    "sha256": "feba121100ad2f19f04de0b075d487cb2fadbbfdeb17504368597ad439cea375",
+    "sig": "wurda-inscriptions-2026.12.20-1.wpk.minisig",
+    "sigSha256": "014483e588625b644b0c3015b723ee4d3ee7b93243a17d3d4246f86b76ea8b59",
+    "demo": true
+  },
+  "continental": {
+    "repo": "andskur/wurda-inscriptions-continental",
+    "tag": "2026.12.25-1",
+    "file": "wurda-inscriptions-continental-2026.12.25-1.wpk",
+    "sha256": "9348d30a36bfe342fe9cb824ae7cc0e5b12dc495009d3626a07971c67981e817",
+    "sig": "wurda-inscriptions-continental-2026.12.25-1.wpk.minisig",
+    "sigSha256": "5b7ddb7ecf4817e11846871b8f75fb55cf43dfae7d983ff66d9f16e85f6b0fc1",
+    "demo": false
+  },
+  "non": {
+    "repo": "andskur/wurda-lexicon-data",
+    "tag": null,
+    "file": "wurda-lexicon-non-2026.12.25-4.wpk",
+    "sha256": null,
+    "sig": "wurda-lexicon-non-2026.12.25-4.wpk.minisig",
+    "sigSha256": null,
+    "demo": false
+  },
+  "gmq-ogt": {
+    "repo": "andskur/wurda-lexicon-data",
+    "tag": null,
+    "file": "wurda-lexicon-gmq-ogt-2026.12.25-4.wpk",
+    "sha256": null,
+    "sig": "wurda-lexicon-gmq-ogt-2026.12.25-4.wpk.minisig",
+    "sigSha256": null,
+    "demo": false
+  },
+  "viking-age": {
+    "repo": "andskur/wurda-inscriptions",
+    "tag": null,
+    "file": "wurda-inscriptions-viking-age-2026.12.25-4.wpk",
+    "sha256": null,
+    "sig": "wurda-inscriptions-viking-age-2026.12.25-4.wpk.minisig",
+    "sigSha256": null,
+    "demo": false
+  },
+  "medieval": {
+    "repo": "andskur/wurda-inscriptions",
+    "tag": null,
+    "file": "wurda-inscriptions-medieval-2026.12.25-4.wpk",
+    "sha256": null,
+    "sig": "wurda-inscriptions-medieval-2026.12.25-4.wpk.minisig",
+    "sigSha256": null,
+    "demo": false
+  },
+  "gotland-medieval": {
+    "repo": "andskur/wurda-inscriptions",
+    "tag": null,
+    "file": "wurda-inscriptions-gotland-medieval-2026.12.25-4.wpk",
+    "sha256": null,
+    "sig": "wurda-inscriptions-gotland-medieval-2026.12.25-4.wpk.minisig",
+    "sigSha256": null,
+    "demo": false
+  }
+}
