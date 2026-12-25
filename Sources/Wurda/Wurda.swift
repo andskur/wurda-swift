@@ -236,6 +236,11 @@ public final class Wurda: Sendable {
         try callEncoded("attests", idOrLemma)
     }
 
+    /// Returns accepted attesting inscriptions matching optional filters and pagination.
+    public func attestations(_ request: AttestsRequest) throws -> AttestsResult {
+        try callEncoded("attests", request)
+    }
+
     /// Returns full details for an inscription by stable ID, signum, Rundata signum, or alternate signum.
     public func inscription(_ idOrSignum: String) throws -> InscriptionResult {
         try callEncoded("inscription", idOrSignum)

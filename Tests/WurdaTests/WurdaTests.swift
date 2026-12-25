@@ -933,4 +933,45 @@ final class WurdaTests: XCTestCase {
         XCTAssertTrue(harjaz.source.version.lowercased().contains("rundata"))
         XCTAssertFalse(harjaz.source.database.lowercased().contains("runesdb"))
     }
+
+    func testOldNorseHeadwordAndTableFormRuneParityAllVariants() throws {
+        let env = ProcessInfo.processInfo.environment
+        let nonURL: URL
+        if let custom = env["WURDA_NON_PREVIEW_PACK"], !custom.isEmpty {
+            nonURL = URL(fileURLWithPath: custom)
+        } else {
+            let dir = URL(fileURLWithPath: env["WURDA_PACKS_DIR"] ?? "Packs")
+            nonURL = dir.appendingPathComponent("wurda-lexicon-non-2026.12.24-1.wpk")
+        }
+        guard FileManager.default.fileExists(atPath: nonURL.path) else {
+            throw XCTSkip("Old Norse preview pack not found at \(nonURL.path)")
+        }
+
+        let wurda = try Wurda(lexicon: nonURL, verify: .developmentOnly)
+        let variants = [
+            "non.younger-futhark.long-branch",
+            "non.younger-futhark.short-twig",
+            "non.younger-futhark.staveless",
+        ]
+        for (entryId, lemma) in [("non/ulfr-1", "ulfr"), ("non/konungr-1", "konungr")] {
+            let paradigm = try wurda.paradigm(entryId)
+            guard let nomRow = paradigm.rows.first(where: { row in
+                row.forms.contains(where: { $0.form == lemma })
+            }), let nomForm = nomRow.forms.first(where: { $0.form == lemma }) else {
+                XCTFail("Missing lemma form for \(entryId)")
+                continue
+            }
+            for pairing in variants {
+                let head = try wurda.write(WriteRequest(textOrId: entryId, pairing: pairing)).text
+                let byRunicText = try wurda.write(
+                    WriteRequest(textOrId: nomForm.runicText ?? nomForm.form, pairing: pairing)
+                ).text
+                let bySlot = try wurda.write(
+                    WriteRequest(textOrId: entryId, slot: nomRow.slot, pairing: pairing)
+                ).text
+                XCTAssertEqual(head, byRunicText, "\(entryId) \(pairing) runicText mismatch")
+                XCTAssertEqual(head, bySlot, "\(entryId) \(pairing) slot mismatch")
+            }
+        }
+    }
 }

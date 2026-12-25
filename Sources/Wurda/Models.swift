@@ -1763,6 +1763,33 @@ public struct RegionalEvidence: Codable, Sendable, Equatable {
     }
 }
 
+public struct RunicSpellingInfo: Codable, Sendable, Equatable {
+    public let runes: String
+    public let source: SourceInfo
+
+    public init(runes: String, source: SourceInfo) {
+        self.runes = runes
+        self.source = source
+    }
+
+    public enum CodingKeys: String, CodingKey {
+        case runes
+        case source
+    }
+
+    public init(from decoder: Decoder) throws {
+        let container = try decoder.container(keyedBy: CodingKeys.self)
+        self.runes = try container.decode(String.self, forKey: .runes)
+        self.source = try container.decode(SourceInfo.self, forKey: .source)
+    }
+
+    public func encode(to encoder: Encoder) throws {
+        var container = encoder.container(keyedBy: CodingKeys.self)
+        try container.encode(runes, forKey: .runes)
+        try container.encode(source, forKey: .source)
+    }
+}
+
 public struct EntryDetail: Codable, Sendable, Equatable {
     public let id: String
     public let language: String
@@ -1783,6 +1810,7 @@ public struct EntryDetail: Codable, Sendable, Equatable {
     public let crossLinks: [CrossLinkInfo]?
     public let regional: [RegionalEvidence]?
     public let textEvidence: TextEvidence?
+    public let runicSpellings: [RunicSpellingInfo]?
 
     public init(
         id: String,
@@ -1803,7 +1831,8 @@ public struct EntryDetail: Codable, Sendable, Equatable {
         noTableReason: String? = nil,
         crossLinks: [CrossLinkInfo]? = nil,
         regional: [RegionalEvidence]? = nil,
-        textEvidence: TextEvidence? = nil
+        textEvidence: TextEvidence? = nil,
+        runicSpellings: [RunicSpellingInfo]? = nil
     ) {
         self.id = id
         self.language = language
@@ -1824,6 +1853,7 @@ public struct EntryDetail: Codable, Sendable, Equatable {
         self.crossLinks = crossLinks
         self.regional = regional
         self.textEvidence = textEvidence
+        self.runicSpellings = runicSpellings
     }
 
     public enum CodingKeys: String, CodingKey {
@@ -1846,6 +1876,7 @@ public struct EntryDetail: Codable, Sendable, Equatable {
         case crossLinks = "cross_links"
         case regional
         case textEvidence = "text_evidence"
+        case runicSpellings = "runic_spellings"
     }
 
     public init(from decoder: Decoder) throws {
@@ -1869,6 +1900,7 @@ public struct EntryDetail: Codable, Sendable, Equatable {
         self.crossLinks = try container.decodeIfPresent([CrossLinkInfo].self, forKey: .crossLinks)
         self.regional = try container.decodeIfPresent([RegionalEvidence].self, forKey: .regional)
         self.textEvidence = try container.decodeIfPresent(TextEvidence.self, forKey: .textEvidence)
+        self.runicSpellings = try container.decodeIfPresent([RunicSpellingInfo].self, forKey: .runicSpellings)
     }
 
     public func encode(to encoder: Encoder) throws {
@@ -1892,6 +1924,7 @@ public struct EntryDetail: Codable, Sendable, Equatable {
         try container.encodeIfPresent(crossLinks, forKey: .crossLinks)
         try container.encodeIfPresent(regional, forKey: .regional)
         try container.encodeIfPresent(textEvidence, forKey: .textEvidence)
+        try container.encodeIfPresent(runicSpellings, forKey: .runicSpellings)
     }
 }
 
