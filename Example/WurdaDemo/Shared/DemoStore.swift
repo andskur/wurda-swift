@@ -41,9 +41,12 @@ final class DemoStore: ObservableObject {
                 return
             }
             do {
+                var insURLs: [URL] = []
+                if let inscriptionsURL { insURLs.append(inscriptionsURL) }
+                if let vikingURL = Self.debugVikingAgePackURL() { insURLs.append(vikingURL) }
                 let instance = try Wurda(
                     lexicons: [pgmcURL, oldNorseURL],
-                    inscriptions: inscriptionsURL,
+                    inscriptions: insURLs,
                     verify: .developmentOnly
                 )
                 wurda = instance
@@ -81,6 +84,18 @@ final class DemoStore: ObservableObject {
         }
         return Bundle.main.url(
             forResource: "wurda-lexicon-non-2026.12.24-1",
+            withExtension: "wpk"
+        )
+    }
+
+    private static func debugVikingAgePackURL() -> URL? {
+        if let envPath = ProcessInfo.processInfo.environment["WURDA_VIKING_AGE_PACK"],
+           !envPath.isEmpty,
+           FileManager.default.fileExists(atPath: envPath) {
+            return URL(fileURLWithPath: envPath)
+        }
+        return Bundle.main.url(
+            forResource: "wurda-inscriptions-viking-age-2026.12.25-1",
             withExtension: "wpk"
         )
     }
