@@ -515,7 +515,7 @@ final class WurdaTests: XCTestCase {
         let forms = try wurda.paradigm("ofs/kening-1")
         XCTAssertTrue(forms.rows.contains(where: { $0.forms.contains(where: { $0.form == "keninges" }) }))
 
-        // There are no verse rules for Old Frisian, and a comparison works without them.
+        // There are no verse rules for Old Frisian.
         XCTAssertThrowsError(try wurda.alliterate(AlliterateRequest(word: "kening", language: "ofs")))
     }
 
