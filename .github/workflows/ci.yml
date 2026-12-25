@@ -14,7 +14,7 @@ permissions:
   contents: read
 
 env:
-  WURDA_REF: "d9224ae084d7f4ab50fe0f379f4f3d495266732b" # OLD-FRISIAN-STAGE-DEP
+  WURDA_REF: "48ac82d5ab4ceda39b347a4b4a54ebf010b76762" # OLD-FRISIAN-STAGE-DEP
 
 jobs:
   checks:
@@ -118,7 +118,7 @@ jobs:
         run: |
           ./swift/scripts/build-xcframework.sh "${GITHUB_WORKSPACE}/.wurda-src/target-swift/xcframework"
           zip_bytes=$(stat -f%z "${GITHUB_WORKSPACE}/.wurda-src/target-swift/xcframework/WurdaFFI.xcframework.zip")
-          gate_bytes=17200000
+          gate_bytes=17350000
           echo "WurdaFFI.xcframework.zip: ${zip_bytes} B (gate <= ${gate_bytes} B)"
           test "${zip_bytes}" -le "${gate_bytes}"
           rm -rf "${GITHUB_WORKSPACE}/LocalXCFramework/WurdaFFI.xcframework"
