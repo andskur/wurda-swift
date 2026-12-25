@@ -42,7 +42,7 @@ final class DemoStore: ObservableObject {
             }
             do {
                 let instance = try Wurda(
-                    lexicons: [pgmcURL, oldNorseURL],
+                    lexicons: [pgmcURL, oldNorseURL] + Self.debugOldGutnishPackURLs(),
                     inscriptions: inscriptionsURL,
                     verify: .developmentOnly
                 )
@@ -73,6 +73,15 @@ final class DemoStore: ObservableObject {
     }
 
     #if DEBUG
+    /// The optional words from Gotland, shown beside Old Norse.
+    private static func debugOldGutnishPackURLs() -> [URL] {
+        guard let path = ProcessInfo.processInfo.environment["WURDA_OLD_GUTNISH_PACK"],
+              FileManager.default.fileExists(atPath: path) else {
+            return []
+        }
+        return [URL(fileURLWithPath: path)]
+    }
+
     private static func debugOldNorsePackURL() -> URL? {
         if let envPath = ProcessInfo.processInfo.environment["WURDA_OLD_NORSE_PACK"],
            !envPath.isEmpty,

@@ -233,6 +233,29 @@ struct EntryView: View {
                         }
                     }
 
+                    ForEach(detail.regional ?? [], id: \.language) { regional in
+                        Section("\(regional.placeLabel) (\(regional.languageName))") {
+                            ForEach(regional.words, id: \.entry.id) { word in
+                                Button {
+                                    entryId = word.entry.id
+                                } label: {
+                                    VStack(alignment: .leading, spacing: 4) {
+                                        Text("\(word.entry.lemma): \(word.entry.glossPreview)")
+                                            .font(.headline)
+                                        TextFormLines(evidence: word.evidence)
+                                    }
+                                }
+                                .buttonStyle(.plain)
+                            }
+                        }
+                    }
+
+                    if let evidence = detail.textEvidence {
+                        Section("Forms in the texts") {
+                            TextFormLines(evidence: evidence)
+                        }
+                    }
+
                     if let crossLinks = detail.crossLinks, !crossLinks.isEmpty {
                         Section("Linked Languages") {
                             ForEach(crossLinks, id: \.entryId) { link in
@@ -258,7 +281,7 @@ struct EntryView: View {
                         }
                     }
 
-                    if let paradigm, !paradigm.rows.isEmpty {
+                    if detail.textEvidence == nil, let paradigm, !paradigm.rows.isEmpty {
                         Section("Forms (\(paradigm.label.kind.rawValue))") {
                             ForEach(paradigm.rows, id: \.slot) { row in
                                 VStack(alignment: .leading, spacing: 2) {
@@ -276,7 +299,7 @@ struct EntryView: View {
                                 }
                             }
                         }
-                    } else if let reason = paradigm?.noTableReason ?? detail.noTableReason {
+                    } else if detail.textEvidence == nil, let reason = paradigm?.noTableReason ?? detail.noTableReason {
                         Section("Forms") {
                             Text("No inflection table: \(reason)")
                                 .font(.caption)
@@ -574,5 +597,24 @@ struct NameView: View {
             result = nil
             errorMessage = error.localizedDescription
         }
+    }
+}
+
+/// The forms of a word in medieval texts, with page and line of the edition.
+private struct TextFormLines: View {
+    let evidence: TextEvidence
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 2) {
+            ForEach(Array(evidence.forms.enumerated()), id: \.offset) { _, form in
+                Text("\(form.form), \(name(of: form.text)) \(form.places.joined(separator: ", "))")
+                    .font(.caption)
+                    .foregroundStyle(.secondary)
+            }
+        }
+    }
+
+    private func name(of textId: String) -> String {
+        evidence.texts.first(where: { $0.id == textId })?.name ?? textId
     }
 }
