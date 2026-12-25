@@ -62,6 +62,17 @@ public final class Wurda: Sendable {
         try self.init(packs: lexiconData, inscriptions: inscriptionsData)
     }
 
+    /// Opens a `Wurda` instance from a lexicon pack URL and multiple inscriptions pack URLs.
+    public convenience init(
+        lexicon: URL,
+        inscriptions: [URL],
+        verify: Verification = .signed
+    ) throws {
+        let lexiconData = try Self.loadAndVerifyPack(at: lexicon, verify: verify)
+        let inscriptionsData = try inscriptions.map { try Self.loadAndVerifyPack(at: $0, verify: verify) }
+        try self.init(packs: [lexiconData], inscriptions: inscriptionsData)
+    }
+
     /// Opens a `Wurda` instance from raw pack bytes.
     ///
     /// This initializer verifies internal pack hashes only. When loading packs from
@@ -71,6 +82,26 @@ public final class Wurda: Sendable {
     public init(packs: [Data], inscriptions: Data? = nil) throws {
         do {
             self.core = try WurdaCore.open(packs: packs, inscriptionsPack: inscriptions)
+        } catch let error as WurdaFfiError {
+            switch error {
+            case .Envelope(let envelopeJSON):
+                if let envelope = try? Self.decoder.decode(RawEnvelope<JSONValue>.self, from: Data(envelopeJSON.utf8)),
+                   let wurdaError = envelope.error {
+                    throw wurdaError
+                }
+                throw WurdaError(
+                    code: .pack,
+                    message: envelopeJSON,
+                    details: Self.emptyDetails()
+                )
+            }
+        }
+    }
+
+    /// Opens a `Wurda` instance from raw lexicon pack bytes and multiple inscriptions pack buffers.
+    public init(packs: [Data], inscriptions: [Data]) throws {
+        do {
+            self.core = try WurdaCore.openMulti(packs: packs, inscriptionsPacks: inscriptions)
         } catch let error as WurdaFfiError {
             switch error {
             case .Envelope(let envelopeJSON):
