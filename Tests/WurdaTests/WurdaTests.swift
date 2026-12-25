@@ -288,7 +288,7 @@ final class WurdaTests: XCTestCase {
                 .deletingLastPathComponent()
             url = repoRoot
                 .appendingPathComponent("Packs", isDirectory: true)
-                .appendingPathComponent("wurda-lexicon-non-2026.12.24-1.wpk")
+                .appendingPathComponent("wurda-lexicon-non-2026.12.25-2.wpk")
         }
         guard FileManager.default.fileExists(atPath: url.path) else {
             let msg = "Old Norse preview pack not found at \(url.path). Set WURDA_OLD_NORSE_PACK to run dual-pack tests."
@@ -344,15 +344,17 @@ final class WurdaTests: XCTestCase {
         let oldNorse = try XCTUnwrap(catalog.language("non"))
         XCTAssertEqual(oldNorse.name, "Old Norse")
         XCTAssertFalse(oldNorse.hasLoadedPack)
+        XCTAssertEqual(oldNorse.defaultVariant?.pairingId, "non.younger-futhark.long-branch")
         XCTAssertEqual(
             oldNorse.variants.map(\.pairingId),
             [
                 "non.younger-futhark.long-branch",
                 "non.younger-futhark.short-twig",
                 "non.younger-futhark.staveless",
+                "non.medieval-runes",
             ]
         )
-        for variant in oldNorse.variants {
+        for variant in oldNorse.variants where variant.pairingId != "non.medieval-runes" {
             XCTAssertEqual(variant.keyFamily, "younger-futhark")
         }
 
@@ -445,6 +447,13 @@ final class WurdaTests: XCTestCase {
         XCTAssertEqual(sl.text, "ᚴᚢᚿᚢᚴᛦ")
         XCTAssertEqual(sl.transliteration, "kunukR")
         XCTAssertTrue(sl.warnings.contains(where: { $0.kind == "font_required" }))
+
+        let med = try wurda.write(WriteRequest(textOrId: "konungr", pairing: "non.medieval-runes"))
+        XCTAssertEqual(med.text, "ᚴᚮᚿᚢᚿᚵᚱ")
+        XCTAssertEqual(med.transliteration, "konungr")
+
+        let readMed = try wurda.read(ReadRequest(runes: "ᚴᚮᚿᚢᚿᚵᚱ", pairing: "non.medieval-runes", maxCandidates: 5))
+        XCTAssertEqual(readMed.transliteration, "konungr")
 
         let read = try wurda.read(ReadRequest(runes: "ᚴᚢᚾᚢᚴᛦ", pairing: "non.younger-futhark.long-branch", maxCandidates: 5))
         XCTAssertEqual(read.transliteration, "kunukR")
@@ -574,19 +583,24 @@ final class WurdaTests: XCTestCase {
 
         let byId = try wurda.write(WriteRequest(textOrId: "non/konungr-1"))
         let variants = try XCTUnwrap(byId.variants)
-        XCTAssertEqual(variants.count, 3)
+        XCTAssertEqual(variants.count, 4)
 
         let expected: [(pairingId: String, runes: String, translit: String)] = [
             ("non.younger-futhark.long-branch", "ᚴᚢᚾᚢᚴᛦ", "kunukR"),
             ("non.younger-futhark.short-twig", "ᚴᚢᚿᚢᚴᛧ", "kunukR"),
             ("non.younger-futhark.staveless", "ᚴᚢᚿᚢᚴᛦ", "kunukR"),
+            ("non.medieval-runes", "ᚴᚮᚿᚢᚿᚵᚱ", "konungr"),
         ]
 
         for exp in expected {
             let v = try XCTUnwrap(variants.first(where: { $0.pairingId == exp.pairingId }))
             XCTAssertEqual(v.text, exp.runes)
             XCTAssertEqual(v.transliteration, exp.translit)
-            XCTAssertTrue(v.text.hasSuffix("ᛦ") || v.text.hasSuffix("ᛧ"), "expected yr-rune suffix on \(v.text)")
+            if exp.pairingId == "non.medieval-runes" {
+                XCTAssertTrue(v.text.hasSuffix("ᚱ"), "expected plain r-rune suffix on \(v.text)")
+            } else {
+                XCTAssertTrue(v.text.hasSuffix("ᛦ") || v.text.hasSuffix("ᛧ"), "expected yr-rune suffix on \(v.text)")
+            }
 
             let direct = try wurda.write(WriteRequest(textOrId: "non/konungr-1", pairing: exp.pairingId))
             XCTAssertEqual(direct.text, exp.runes)
@@ -636,7 +650,7 @@ final class WurdaTests: XCTestCase {
                     case 3:
                         return try wurda.paradigm("gem-pro/wulfaz-1").rows.contains(where: { $0.forms.contains(where: { $0.form == "wulfamaz" }) })
                     case 4:
-                        return try wurda.write(WriteRequest(textOrId: "non/konungr-1")).variants?.count == 3
+                        return try wurda.write(WriteRequest(textOrId: "non/konungr-1")).variants?.count == 4
                     case 5:
                         return try wurda.read(ReadRequest(runes: "ᚴᚢᚾᚢᚴᛦ", pairing: "non.younger-futhark.long-branch")).transliteration == "kunukR"
                     case 6:
@@ -705,7 +719,7 @@ final class WurdaTests: XCTestCase {
             nonURL = URL(fileURLWithPath: custom)
         } else {
             let dir = URL(fileURLWithPath: env["WURDA_PACKS_DIR"] ?? "Packs")
-            nonURL = dir.appendingPathComponent("wurda-lexicon-non-2026.12.24-1.wpk")
+            nonURL = dir.appendingPathComponent("wurda-lexicon-non-2026.12.25-2.wpk")
         }
         guard FileManager.default.fileExists(atPath: nonURL.path) else {
             throw XCTSkip("Old Norse preview pack not found at \(nonURL.path)")
@@ -716,6 +730,7 @@ final class WurdaTests: XCTestCase {
             "non.younger-futhark.long-branch",
             "non.younger-futhark.short-twig",
             "non.younger-futhark.staveless",
+            "non.medieval-runes",
         ]
         for (entryId, lemma) in [("non/ulfr-1", "ulfr"), ("non/konungr-1", "konungr")] {
             let paradigm = try wurda.paradigm(entryId)
@@ -727,15 +742,53 @@ final class WurdaTests: XCTestCase {
             }
             for pairing in variants {
                 let head = try wurda.write(WriteRequest(textOrId: entryId, pairing: pairing)).text
+                let textInput = pairing == "non.medieval-runes" ? nomForm.form : (nomForm.runicText ?? nomForm.form)
                 let byRunicText = try wurda.write(
-                    WriteRequest(textOrId: nomForm.runicText ?? nomForm.form, pairing: pairing)
+                    WriteRequest(textOrId: textInput, pairing: pairing)
                 ).text
                 let bySlot = try wurda.write(
                     WriteRequest(textOrId: entryId, slot: nomRow.slot, pairing: pairing)
                 ).text
-                XCTAssertEqual(head, byRunicText, "\(entryId) \(pairing) runicText mismatch")
+                XCTAssertEqual(head, byRunicText, "\(entryId) \(pairing) text mismatch")
                 XCTAssertEqual(head, bySlot, "\(entryId) \(pairing) slot mismatch")
             }
+        }
+    }
+
+    func testAttestsPeriodFilterAndDualCounts() throws {
+        let env = ProcessInfo.processInfo.environment
+        guard let vikingPath = env["WURDA_VIKING_AGE_PACK"], !vikingPath.isEmpty,
+              let medievalPath = env["WURDA_MEDIEVAL_PACK"], !medievalPath.isEmpty else {
+            throw XCTSkip("Set WURDA_VIKING_AGE_PACK and WURDA_MEDIEVAL_PACK to test period filtering.")
+        }
+        let dir = try Self.packsDirectory()
+        let pgmcURL = dir.appendingPathComponent("wurda-lexicon-gem-pro-2026.10.01-3.wpk")
+        let nonURL = try Self.oldNorsePackURL()
+        let vikingURL = URL(fileURLWithPath: vikingPath)
+        let medievalURL = URL(fileURLWithPath: medievalPath)
+
+        let wurda = try Wurda(
+            lexicons: [pgmcURL, nonURL],
+            inscriptions: [vikingURL, medievalURL],
+            verify: .developmentOnly
+        )
+
+        let all = try wurda.attestations(AttestsRequest(idOrLemma: "non/steinn-1", language: "non", limit: 0))
+        XCTAssertEqual(all.totalInscriptions, 939)
+        XCTAssertEqual(all.vikingAgeInscriptions, 915)
+        XCTAssertEqual(all.medievalInscriptions, 24)
+
+        let med = try wurda.attestations(AttestsRequest(idOrLemma: "non/steinn-1", language: "non", period: "medieval"))
+        XCTAssertEqual(med.totalInscriptions, 24)
+        XCTAssertEqual(med.vikingAgeInscriptions, 915)
+        XCTAssertEqual(med.medievalInscriptions, 24)
+        XCTAssertTrue(med.attestations.allSatisfy { $0.period == "medieval" })
+
+        if case .found(let detail) = try wurda.entry(EntryRequest(idOrLemma: "non/steinn-1", withRunes: true)) {
+            XCTAssertEqual(detail.carvedOn?.vikingAgeCount, 915)
+            XCTAssertEqual(detail.carvedOn?.medievalCount, 24)
+        } else {
+            XCTFail("Expected non/steinn-1")
         }
     }
 }

@@ -43,8 +43,16 @@ public struct LanguageInfo: Sendable, Equatable, Identifiable {
 
     public var id: String { code }
 
-    /// The engine's first pairing variant for this language, if any.
-    public var defaultVariant: RuneVariantInfo? { variants.first }
+    /// The default pairing variant for this language.
+    /// For Old Norse (`non`), prefers `non.younger-futhark.long-branch` over alphabetical order
+    /// so `non.medieval-runes` does not become the default.
+    public var defaultVariant: RuneVariantInfo? {
+        if code == "non",
+           let longBranch = variants.first(where: { $0.pairingId == "non.younger-futhark.long-branch" }) {
+            return longBranch
+        }
+        return variants.first
+    }
 
     public init(
         code: String,
@@ -146,11 +154,21 @@ extension Wurda {
         }
 
         let languages = languageOrder.map { code in
-            LanguageInfo(
+            var variants = variantsByLanguage[code] ?? []
+            if code == "non" {
+                let order: [String: Int] = [
+                    "non.younger-futhark.long-branch": 0,
+                    "non.younger-futhark.short-twig": 1,
+                    "non.younger-futhark.staveless": 2,
+                    "non.medieval-runes": 3,
+                ]
+                variants.sort { (order[$0.pairingId] ?? 99) < (order[$1.pairingId] ?? 99) }
+            }
+            return LanguageInfo(
                 code: code,
                 name: names[code] ?? code,
                 hasLoadedPack: loadedLanguageCodes.contains(code),
-                variants: variantsByLanguage[code] ?? []
+                variants: variants
             )
         }
 
