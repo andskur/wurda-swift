@@ -44,6 +44,7 @@ final class DemoStore: ObservableObject {
                 var insURLs: [URL] = []
                 if let inscriptionsURL { insURLs.append(inscriptionsURL) }
                 if let vikingURL = Self.debugVikingAgePackURL() { insURLs.append(vikingURL) }
+                if let medievalURL = Self.debugMedievalPackURL() { insURLs.append(medievalURL) }
                 let instance = try Wurda(
                     lexicons: [pgmcURL, oldNorseURL] + Self.debugOldGutnishPackURLs(),
                     inscriptions: insURLs + Self.debugInscriptionsPackURLs(),
@@ -101,7 +102,7 @@ final class DemoStore: ObservableObject {
             return URL(fileURLWithPath: envPath)
         }
         return Bundle.main.url(
-            forResource: "wurda-lexicon-non-2026.12.24-1",
+            forResource: "wurda-lexicon-non-2026.12.25-2",
             withExtension: "wpk"
         )
     }
@@ -113,7 +114,19 @@ final class DemoStore: ObservableObject {
             return URL(fileURLWithPath: envPath)
         }
         return Bundle.main.url(
-            forResource: "wurda-inscriptions-viking-age-2026.12.25-1",
+            forResource: "wurda-inscriptions-viking-age-2026.12.25-2",
+            withExtension: "wpk"
+        )
+    }
+
+    private static func debugMedievalPackURL() -> URL? {
+        if let envPath = ProcessInfo.processInfo.environment["WURDA_MEDIEVAL_PACK"],
+           !envPath.isEmpty,
+           FileManager.default.fileExists(atPath: envPath) {
+            return URL(fileURLWithPath: envPath)
+        }
+        return Bundle.main.url(
+            forResource: "wurda-inscriptions-medieval-2026.12.25-1",
             withExtension: "wpk"
         )
     }
