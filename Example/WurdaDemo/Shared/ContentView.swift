@@ -234,7 +234,11 @@ struct EntryView: View {
                     }
 
                     if let carvedOn = detail.carvedOn, carvedOn.count > 0 {
-                        Section("Carved on: \(carvedOn.count) \(carvedOn.count == 1 ? "inscription" : "inscriptions")") {
+                        let periodSuffix: String = {
+                            guard carvedOn.vikingAgeCount != nil || carvedOn.medievalCount != nil else { return "" }
+                            return " (Viking Age: \(carvedOn.vikingAgeCount ?? 0), Middle Ages: \(carvedOn.medievalCount ?? 0))"
+                        }()
+                        Section("Carved on: \(carvedOn.count) \(carvedOn.count == 1 ? "inscription" : "inscriptions")\(periodSuffix)") {
                             Text(carvedOn.countNote)
                                 .font(.caption)
                                 .foregroundStyle(.secondary)
@@ -422,6 +426,10 @@ struct RunesView: View {
                     }
                     if let note = catalog.variant(pairingId: selectedPairing)?.fontNote {
                         Text(note)
+                            .font(.caption)
+                            .foregroundStyle(.secondary)
+                    } else if selectedPairing == "non.medieval-runes" {
+                        Text("Medieval (dotted) runes were used c. 1100 to 1500. Inscriptions vary by region.")
                             .font(.caption)
                             .foregroundStyle(.secondary)
                     }
