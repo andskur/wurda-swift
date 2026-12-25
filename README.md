@@ -59,6 +59,19 @@ A missing or invalid signature throws `WurdaError` with `code == .signature`. Pa
 
 Store downloaded packs and their `.minisig` files in `Application Support/wurda/` (from `FileManager.default.url(for: .applicationSupportDirectory, in: .userDomainMask, appropriateFor: nil, create: true)`). Verify them with `Wurda.verifyRelease(manifest:manifestSig:pack:packSig:)` or `Wurda.verifyPack(_:signature:)` before moving them into place.
 
+### Inscription photos
+
+`InscriptionPhotos` reads the photo collection built in `wurda-inscriptions` (a folder with `photos.json` and WebP files). It is a separate download; this package does not contain it.
+
+```swift
+let photos = try InscriptionPhotos(folder: photosFolder)
+for photo in photos.photos(for: "dr-207") {
+    print(photo.credit, photo.sourceURL, photos.fileURL(for: photo) as Any)
+}
+```
+
+Every picture has its own licence. Show `credit` next to it, with links to `licenceURL` and `sourceURL`.
+
 ## Licences and Attribution
 
 - **Code** (`wurda` and `wurda-swift`): MPL-2.0.
