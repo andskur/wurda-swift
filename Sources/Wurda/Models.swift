@@ -1625,17 +1625,20 @@ public struct ParadigmForm: Codable, Sendable, Equatable {
     public let origin: String
     public let runeKeys: [String]
     public let label: Label
+    public let runicText: String?
 
     public init(
         form: String,
         origin: String,
         runeKeys: [String],
-        label: Label
+        label: Label,
+        runicText: String? = nil
     ) {
         self.form = form
         self.origin = origin
         self.runeKeys = runeKeys
         self.label = label
+        self.runicText = runicText
     }
 
     public enum CodingKeys: String, CodingKey {
@@ -1643,6 +1646,7 @@ public struct ParadigmForm: Codable, Sendable, Equatable {
         case origin
         case runeKeys = "rune_keys"
         case label
+        case runicText = "runic_text"
     }
 
     public init(from decoder: Decoder) throws {
@@ -1651,6 +1655,7 @@ public struct ParadigmForm: Codable, Sendable, Equatable {
         self.origin = try container.decode(String.self, forKey: .origin)
         self.runeKeys = try container.decode([String].self, forKey: .runeKeys)
         self.label = try container.decode(Label.self, forKey: .label)
+        self.runicText = try container.decodeIfPresent(String.self, forKey: .runicText)
     }
 
     public func encode(to encoder: Encoder) throws {
@@ -1659,6 +1664,7 @@ public struct ParadigmForm: Codable, Sendable, Equatable {
         try container.encode(origin, forKey: .origin)
         try container.encode(runeKeys, forKey: .runeKeys)
         try container.encode(label, forKey: .label)
+        try container.encodeIfPresent(runicText, forKey: .runicText)
     }
 }
 
@@ -2851,6 +2857,8 @@ public struct PackSummary: Codable, Sendable, Equatable {
     public let orthographyMajors: [String: Int]
     public let counts: PackCountsSummary
     public let sources: [PackSourceSummary]
+    public let corpusId: String?
+    public let corpusLabel: String?
 
     public init(
         dataVersion: String,
@@ -2864,7 +2872,9 @@ public struct PackSummary: Codable, Sendable, Equatable {
         morphologyTablePack: String?,
         orthographyMajors: [String: Int],
         counts: PackCountsSummary,
-        sources: [PackSourceSummary]
+        sources: [PackSourceSummary],
+        corpusId: String? = nil,
+        corpusLabel: String? = nil
     ) {
         self.dataVersion = dataVersion
         self.formatMajor = formatMajor
@@ -2878,6 +2888,8 @@ public struct PackSummary: Codable, Sendable, Equatable {
         self.orthographyMajors = orthographyMajors
         self.counts = counts
         self.sources = sources
+        self.corpusId = corpusId
+        self.corpusLabel = corpusLabel
     }
 
     public enum CodingKeys: String, CodingKey {
@@ -2893,6 +2905,8 @@ public struct PackSummary: Codable, Sendable, Equatable {
         case orthographyMajors = "orthography_majors"
         case counts
         case sources
+        case corpusId = "corpus_id"
+        case corpusLabel = "corpus_label"
     }
 
     public init(from decoder: Decoder) throws {
@@ -2909,6 +2923,8 @@ public struct PackSummary: Codable, Sendable, Equatable {
         self.orthographyMajors = try container.decode([String: Int].self, forKey: .orthographyMajors)
         self.counts = try container.decode(PackCountsSummary.self, forKey: .counts)
         self.sources = try container.decode([PackSourceSummary].self, forKey: .sources)
+        self.corpusId = try container.decodeIfPresent(String.self, forKey: .corpusId)
+        self.corpusLabel = try container.decodeIfPresent(String.self, forKey: .corpusLabel)
     }
 
     public func encode(to encoder: Encoder) throws {
@@ -2925,6 +2941,8 @@ public struct PackSummary: Codable, Sendable, Equatable {
         try container.encode(orthographyMajors, forKey: .orthographyMajors)
         try container.encode(counts, forKey: .counts)
         try container.encode(sources, forKey: .sources)
+        try container.encodeIfPresent(corpusId, forKey: .corpusId)
+        try container.encodeIfPresent(corpusLabel, forKey: .corpusLabel)
     }
 }
 
@@ -2942,6 +2960,7 @@ public struct InfoResult: Codable, Sendable, Equatable {
     public let warnings: [String]
     public let licences: [String]
     public let attribution: [String]
+    public let inscriptionsPacks: [InscriptionsPackSummary]?
 
     public init(
         sdkVersion: String,
@@ -2956,7 +2975,8 @@ public struct InfoResult: Codable, Sendable, Equatable {
         inscriptionsPack: InscriptionsPackSummary? = nil,
         warnings: [String],
         licences: [String],
-        attribution: [String]
+        attribution: [String],
+        inscriptionsPacks: [InscriptionsPackSummary]? = nil
     ) {
         self.sdkVersion = sdkVersion
         self.alphabetVersion = alphabetVersion
@@ -2971,6 +2991,7 @@ public struct InfoResult: Codable, Sendable, Equatable {
         self.warnings = warnings
         self.licences = licences
         self.attribution = attribution
+        self.inscriptionsPacks = inscriptionsPacks
     }
 
     public enum CodingKeys: String, CodingKey {
@@ -2987,6 +3008,7 @@ public struct InfoResult: Codable, Sendable, Equatable {
         case warnings
         case licences
         case attribution
+        case inscriptionsPacks = "inscriptions_packs"
     }
 
     public init(from decoder: Decoder) throws {
@@ -3004,6 +3026,7 @@ public struct InfoResult: Codable, Sendable, Equatable {
         self.warnings = try container.decode([String].self, forKey: .warnings)
         self.licences = try container.decode([String].self, forKey: .licences)
         self.attribution = try container.decode([String].self, forKey: .attribution)
+        self.inscriptionsPacks = try container.decodeIfPresent([InscriptionsPackSummary].self, forKey: .inscriptionsPacks)
     }
 
     public func encode(to encoder: Encoder) throws {
@@ -3021,6 +3044,7 @@ public struct InfoResult: Codable, Sendable, Equatable {
         try container.encode(warnings, forKey: .warnings)
         try container.encode(licences, forKey: .licences)
         try container.encode(attribution, forKey: .attribution)
+        try container.encodeIfPresent(inscriptionsPacks, forKey: .inscriptionsPacks)
     }
 }
 
@@ -3085,6 +3109,8 @@ public struct DataInstallResult: Codable, Sendable, Equatable {
     public let sha256: String
     public let signed: Bool
     public let replaced: [String]
+    public let corpusId: String?
+    public let corpusLabel: String?
 
     public init(
         dataVersion: String,
@@ -3092,7 +3118,9 @@ public struct DataInstallResult: Codable, Sendable, Equatable {
         path: String,
         sha256: String,
         signed: Bool,
-        replaced: [String]
+        replaced: [String],
+        corpusId: String? = nil,
+        corpusLabel: String? = nil
     ) {
         self.dataVersion = dataVersion
         self.languages = languages
@@ -3100,6 +3128,8 @@ public struct DataInstallResult: Codable, Sendable, Equatable {
         self.sha256 = sha256
         self.signed = signed
         self.replaced = replaced
+        self.corpusId = corpusId
+        self.corpusLabel = corpusLabel
     }
 
     public enum CodingKeys: String, CodingKey {
@@ -3109,6 +3139,8 @@ public struct DataInstallResult: Codable, Sendable, Equatable {
         case sha256
         case signed
         case replaced
+        case corpusId = "corpus_id"
+        case corpusLabel = "corpus_label"
     }
 
     public init(from decoder: Decoder) throws {
@@ -3119,6 +3151,8 @@ public struct DataInstallResult: Codable, Sendable, Equatable {
         self.sha256 = try container.decode(String.self, forKey: .sha256)
         self.signed = try container.decode(Bool.self, forKey: .signed)
         self.replaced = try container.decode([String].self, forKey: .replaced)
+        self.corpusId = try container.decodeIfPresent(String.self, forKey: .corpusId)
+        self.corpusLabel = try container.decodeIfPresent(String.self, forKey: .corpusLabel)
     }
 
     public func encode(to encoder: Encoder) throws {
@@ -3129,6 +3163,8 @@ public struct DataInstallResult: Codable, Sendable, Equatable {
         try container.encode(sha256, forKey: .sha256)
         try container.encode(signed, forKey: .signed)
         try container.encode(replaced, forKey: .replaced)
+        try container.encodeIfPresent(corpusId, forKey: .corpusId)
+        try container.encodeIfPresent(corpusLabel, forKey: .corpusLabel)
     }
 }
 
@@ -3279,6 +3315,8 @@ public struct BuildInscriptionsResult: Codable, Sendable, Equatable {
     public let attestedEntries: Int
     public let exemptTokensByReason: [String: Int]
     public let unconvertibleTokens: Int
+    public let corpusId: String?
+    public let corpusLabel: String?
 
     public init(
         dataVersion: String,
@@ -3297,7 +3335,9 @@ public struct BuildInscriptionsResult: Codable, Sendable, Equatable {
         strippedProposed: Int,
         attestedEntries: Int,
         exemptTokensByReason: [String: Int],
-        unconvertibleTokens: Int
+        unconvertibleTokens: Int,
+        corpusId: String? = nil,
+        corpusLabel: String? = nil
     ) {
         self.dataVersion = dataVersion
         self.lexiconVersion = lexiconVersion
@@ -3316,6 +3356,8 @@ public struct BuildInscriptionsResult: Codable, Sendable, Equatable {
         self.attestedEntries = attestedEntries
         self.exemptTokensByReason = exemptTokensByReason
         self.unconvertibleTokens = unconvertibleTokens
+        self.corpusId = corpusId
+        self.corpusLabel = corpusLabel
     }
 
     public enum CodingKeys: String, CodingKey {
@@ -3336,6 +3378,8 @@ public struct BuildInscriptionsResult: Codable, Sendable, Equatable {
         case attestedEntries = "attested_entries"
         case exemptTokensByReason = "exempt_tokens_by_reason"
         case unconvertibleTokens = "unconvertible_tokens"
+        case corpusId = "corpus_id"
+        case corpusLabel = "corpus_label"
     }
 
     public init(from decoder: Decoder) throws {
@@ -3357,6 +3401,8 @@ public struct BuildInscriptionsResult: Codable, Sendable, Equatable {
         self.attestedEntries = try container.decode(Int.self, forKey: .attestedEntries)
         self.exemptTokensByReason = try container.decode([String: Int].self, forKey: .exemptTokensByReason)
         self.unconvertibleTokens = try container.decode(Int.self, forKey: .unconvertibleTokens)
+        self.corpusId = try container.decodeIfPresent(String.self, forKey: .corpusId)
+        self.corpusLabel = try container.decodeIfPresent(String.self, forKey: .corpusLabel)
     }
 
     public func encode(to encoder: Encoder) throws {
@@ -3378,6 +3424,8 @@ public struct BuildInscriptionsResult: Codable, Sendable, Equatable {
         try container.encode(attestedEntries, forKey: .attestedEntries)
         try container.encode(exemptTokensByReason, forKey: .exemptTokensByReason)
         try container.encode(unconvertibleTokens, forKey: .unconvertibleTokens)
+        try container.encodeIfPresent(corpusId, forKey: .corpusId)
+        try container.encodeIfPresent(corpusLabel, forKey: .corpusLabel)
     }
 }
 
@@ -3480,6 +3528,8 @@ public struct DiffResult: Codable, Sendable, Equatable {
     public let uncomparedVerbSlots: [String]?
     public let unmappedWiktionaryTags: [String: Int]?
     public let wiktionaryMorphologyNotes: [[String: JSONValue]]?
+    public let corpusId: String?
+    public let corpusLabel: String?
 
     public init(
         dataVersion: String,
@@ -3513,7 +3563,9 @@ public struct DiffResult: Codable, Sendable, Equatable {
         suffixOnlyWiktionaryCells: [String]? = nil,
         uncomparedVerbSlots: [String]? = nil,
         unmappedWiktionaryTags: [String: Int]? = nil,
-        wiktionaryMorphologyNotes: [[String: JSONValue]]? = nil
+        wiktionaryMorphologyNotes: [[String: JSONValue]]? = nil,
+        corpusId: String? = nil,
+        corpusLabel: String? = nil
     ) {
         self.dataVersion = dataVersion
         self.previousDataVersion = previousDataVersion
@@ -3547,6 +3599,8 @@ public struct DiffResult: Codable, Sendable, Equatable {
         self.uncomparedVerbSlots = uncomparedVerbSlots
         self.unmappedWiktionaryTags = unmappedWiktionaryTags
         self.wiktionaryMorphologyNotes = wiktionaryMorphologyNotes
+        self.corpusId = corpusId
+        self.corpusLabel = corpusLabel
     }
 
     public enum CodingKeys: String, CodingKey {
@@ -3582,6 +3636,8 @@ public struct DiffResult: Codable, Sendable, Equatable {
         case uncomparedVerbSlots = "uncompared_verb_slots"
         case unmappedWiktionaryTags = "unmapped_wiktionary_tags"
         case wiktionaryMorphologyNotes = "wiktionary_morphology_notes"
+        case corpusId = "corpus_id"
+        case corpusLabel = "corpus_label"
     }
 
     public init(from decoder: Decoder) throws {
@@ -3618,6 +3674,8 @@ public struct DiffResult: Codable, Sendable, Equatable {
         self.uncomparedVerbSlots = try container.decodeIfPresent([String].self, forKey: .uncomparedVerbSlots)
         self.unmappedWiktionaryTags = try container.decodeIfPresent([String: Int].self, forKey: .unmappedWiktionaryTags)
         self.wiktionaryMorphologyNotes = try container.decodeIfPresent([[String: JSONValue]].self, forKey: .wiktionaryMorphologyNotes)
+        self.corpusId = try container.decodeIfPresent(String.self, forKey: .corpusId)
+        self.corpusLabel = try container.decodeIfPresent(String.self, forKey: .corpusLabel)
     }
 
     public func encode(to encoder: Encoder) throws {
@@ -3654,6 +3712,8 @@ public struct DiffResult: Codable, Sendable, Equatable {
         try container.encodeIfPresent(uncomparedVerbSlots, forKey: .uncomparedVerbSlots)
         try container.encodeIfPresent(unmappedWiktionaryTags, forKey: .unmappedWiktionaryTags)
         try container.encodeIfPresent(wiktionaryMorphologyNotes, forKey: .wiktionaryMorphologyNotes)
+        try container.encodeIfPresent(corpusId, forKey: .corpusId)
+        try container.encodeIfPresent(corpusLabel, forKey: .corpusLabel)
     }
 }
 
@@ -3927,6 +3987,8 @@ public struct VerifyReleaseResult: Codable, Sendable, Equatable {
     public let manifestTrustedComment: String
     public let packTrustedComment: String
     public let publicKey: String
+    public let corpusId: String?
+    public let corpusLabel: String?
 
     public init(
         dataVersion: String,
@@ -3938,7 +4000,9 @@ public struct VerifyReleaseResult: Codable, Sendable, Equatable {
         sha256: String,
         manifestTrustedComment: String,
         packTrustedComment: String,
-        publicKey: String
+        publicKey: String,
+        corpusId: String? = nil,
+        corpusLabel: String? = nil
     ) {
         self.dataVersion = dataVersion
         self.minSdk = minSdk
@@ -3950,6 +4014,8 @@ public struct VerifyReleaseResult: Codable, Sendable, Equatable {
         self.manifestTrustedComment = manifestTrustedComment
         self.packTrustedComment = packTrustedComment
         self.publicKey = publicKey
+        self.corpusId = corpusId
+        self.corpusLabel = corpusLabel
     }
 
     public enum CodingKeys: String, CodingKey {
@@ -3963,6 +4029,8 @@ public struct VerifyReleaseResult: Codable, Sendable, Equatable {
         case manifestTrustedComment = "manifest_trusted_comment"
         case packTrustedComment = "pack_trusted_comment"
         case publicKey = "public_key"
+        case corpusId = "corpus_id"
+        case corpusLabel = "corpus_label"
     }
 
     public init(from decoder: Decoder) throws {
@@ -3977,6 +4045,8 @@ public struct VerifyReleaseResult: Codable, Sendable, Equatable {
         self.manifestTrustedComment = try container.decode(String.self, forKey: .manifestTrustedComment)
         self.packTrustedComment = try container.decode(String.self, forKey: .packTrustedComment)
         self.publicKey = try container.decode(String.self, forKey: .publicKey)
+        self.corpusId = try container.decodeIfPresent(String.self, forKey: .corpusId)
+        self.corpusLabel = try container.decodeIfPresent(String.self, forKey: .corpusLabel)
     }
 
     public func encode(to encoder: Encoder) throws {
@@ -3991,6 +4061,8 @@ public struct VerifyReleaseResult: Codable, Sendable, Equatable {
         try container.encode(manifestTrustedComment, forKey: .manifestTrustedComment)
         try container.encode(packTrustedComment, forKey: .packTrustedComment)
         try container.encode(publicKey, forKey: .publicKey)
+        try container.encodeIfPresent(corpusId, forKey: .corpusId)
+        try container.encodeIfPresent(corpusLabel, forKey: .corpusLabel)
     }
 }
 
@@ -4191,6 +4263,8 @@ public struct InscriptionsPackSummary: Codable, Sendable, Equatable {
     public let builderVersion: String
     public let source: InscriptionSourceInfo
     public let counts: InscriptionsCountsSummary
+    public let corpusId: String?
+    public let corpusLabel: String?
 
     public init(
         dataVersion: String,
@@ -4200,7 +4274,9 @@ public struct InscriptionsPackSummary: Codable, Sendable, Equatable {
         alphabetRulePack: String,
         builderVersion: String,
         source: InscriptionSourceInfo,
-        counts: InscriptionsCountsSummary
+        counts: InscriptionsCountsSummary,
+        corpusId: String? = nil,
+        corpusLabel: String? = nil
     ) {
         self.dataVersion = dataVersion
         self.formatMajor = formatMajor
@@ -4210,6 +4286,8 @@ public struct InscriptionsPackSummary: Codable, Sendable, Equatable {
         self.builderVersion = builderVersion
         self.source = source
         self.counts = counts
+        self.corpusId = corpusId
+        self.corpusLabel = corpusLabel
     }
 
     public enum CodingKeys: String, CodingKey {
@@ -4221,6 +4299,8 @@ public struct InscriptionsPackSummary: Codable, Sendable, Equatable {
         case builderVersion = "builder_version"
         case source
         case counts
+        case corpusId = "corpus_id"
+        case corpusLabel = "corpus_label"
     }
 
     public init(from decoder: Decoder) throws {
@@ -4233,6 +4313,8 @@ public struct InscriptionsPackSummary: Codable, Sendable, Equatable {
         self.builderVersion = try container.decode(String.self, forKey: .builderVersion)
         self.source = try container.decode(InscriptionSourceInfo.self, forKey: .source)
         self.counts = try container.decode(InscriptionsCountsSummary.self, forKey: .counts)
+        self.corpusId = try container.decodeIfPresent(String.self, forKey: .corpusId)
+        self.corpusLabel = try container.decodeIfPresent(String.self, forKey: .corpusLabel)
     }
 
     public func encode(to encoder: Encoder) throws {
@@ -4245,6 +4327,8 @@ public struct InscriptionsPackSummary: Codable, Sendable, Equatable {
         try container.encode(builderVersion, forKey: .builderVersion)
         try container.encode(source, forKey: .source)
         try container.encode(counts, forKey: .counts)
+        try container.encodeIfPresent(corpusId, forKey: .corpusId)
+        try container.encodeIfPresent(corpusLabel, forKey: .corpusLabel)
     }
 }
 
@@ -4330,6 +4414,11 @@ public struct Attestation: Codable, Sendable, Equatable {
     public let runes: String?
     public let tokenSpan: Span?
     public let tokenRunesSpan: Span?
+    public let corpus: String?
+    public let corpusLabel: String?
+    public let regionLabel: String?
+    public let sourceUrl: String?
+    public let source: InscriptionSourceInfo?
 
     public init(
         inscriptionId: String,
@@ -4350,7 +4439,12 @@ public struct Attestation: Codable, Sendable, Equatable {
         transliteration: String? = nil,
         runes: String? = nil,
         tokenSpan: Span? = nil,
-        tokenRunesSpan: Span? = nil
+        tokenRunesSpan: Span? = nil,
+        corpus: String? = nil,
+        corpusLabel: String? = nil,
+        regionLabel: String? = nil,
+        sourceUrl: String? = nil,
+        source: InscriptionSourceInfo? = nil
     ) {
         self.inscriptionId = inscriptionId
         self.signum = signum
@@ -4371,6 +4465,11 @@ public struct Attestation: Codable, Sendable, Equatable {
         self.runes = runes
         self.tokenSpan = tokenSpan
         self.tokenRunesSpan = tokenRunesSpan
+        self.corpus = corpus
+        self.corpusLabel = corpusLabel
+        self.regionLabel = regionLabel
+        self.sourceUrl = sourceUrl
+        self.source = source
     }
 
     public enum CodingKeys: String, CodingKey {
@@ -4393,6 +4492,11 @@ public struct Attestation: Codable, Sendable, Equatable {
         case runes
         case tokenSpan = "token_span"
         case tokenRunesSpan = "token_runes_span"
+        case corpus
+        case corpusLabel = "corpus_label"
+        case regionLabel = "region_label"
+        case sourceUrl = "source_url"
+        case source
     }
 
     public init(from decoder: Decoder) throws {
@@ -4416,6 +4520,11 @@ public struct Attestation: Codable, Sendable, Equatable {
         self.runes = try container.decodeIfPresent(String.self, forKey: .runes)
         self.tokenSpan = try container.decodeIfPresent(Span.self, forKey: .tokenSpan)
         self.tokenRunesSpan = try container.decodeIfPresent(Span.self, forKey: .tokenRunesSpan)
+        self.corpus = try container.decodeIfPresent(String.self, forKey: .corpus)
+        self.corpusLabel = try container.decodeIfPresent(String.self, forKey: .corpusLabel)
+        self.regionLabel = try container.decodeIfPresent(String.self, forKey: .regionLabel)
+        self.sourceUrl = try container.decodeIfPresent(String.self, forKey: .sourceUrl)
+        self.source = try container.decodeIfPresent(InscriptionSourceInfo.self, forKey: .source)
     }
 
     public func encode(to encoder: Encoder) throws {
@@ -4439,6 +4548,11 @@ public struct Attestation: Codable, Sendable, Equatable {
         try container.encodeIfPresent(runes, forKey: .runes)
         try container.encodeIfPresent(tokenSpan, forKey: .tokenSpan)
         try container.encodeIfPresent(tokenRunesSpan, forKey: .tokenRunesSpan)
+        try container.encodeIfPresent(corpus, forKey: .corpus)
+        try container.encodeIfPresent(corpusLabel, forKey: .corpusLabel)
+        try container.encodeIfPresent(regionLabel, forKey: .regionLabel)
+        try container.encodeIfPresent(sourceUrl, forKey: .sourceUrl)
+        try container.encodeIfPresent(source, forKey: .source)
     }
 }
 
@@ -4450,6 +4564,7 @@ public struct AttestsResult: Codable, Sendable, Equatable {
     public let label: Label
     public let attestations: [Attestation]
     public let source: InscriptionSourceInfo
+    public let sources: [InscriptionSourceInfo]?
 
     public init(
         entryId: String,
@@ -4458,7 +4573,8 @@ public struct AttestsResult: Codable, Sendable, Equatable {
         glossPreview: String,
         label: Label,
         attestations: [Attestation],
-        source: InscriptionSourceInfo
+        source: InscriptionSourceInfo,
+        sources: [InscriptionSourceInfo]? = nil
     ) {
         self.entryId = entryId
         self.lemma = lemma
@@ -4467,6 +4583,7 @@ public struct AttestsResult: Codable, Sendable, Equatable {
         self.label = label
         self.attestations = attestations
         self.source = source
+        self.sources = sources
     }
 
     public enum CodingKeys: String, CodingKey {
@@ -4477,6 +4594,7 @@ public struct AttestsResult: Codable, Sendable, Equatable {
         case label
         case attestations
         case source
+        case sources
     }
 
     public init(from decoder: Decoder) throws {
@@ -4488,6 +4606,7 @@ public struct AttestsResult: Codable, Sendable, Equatable {
         self.label = try container.decode(Label.self, forKey: .label)
         self.attestations = try container.decode([Attestation].self, forKey: .attestations)
         self.source = try container.decode(InscriptionSourceInfo.self, forKey: .source)
+        self.sources = try container.decodeIfPresent([InscriptionSourceInfo].self, forKey: .sources)
     }
 
     public func encode(to encoder: Encoder) throws {
@@ -4499,6 +4618,7 @@ public struct AttestsResult: Codable, Sendable, Equatable {
         try container.encode(label, forKey: .label)
         try container.encode(attestations, forKey: .attestations)
         try container.encode(source, forKey: .source)
+        try container.encodeIfPresent(sources, forKey: .sources)
     }
 }
 
@@ -4508,19 +4628,25 @@ public struct InscriptionFindPlace: Codable, Sendable, Equatable {
     public let district: String?
     public let municipality: String?
     public let country: String?
+    public let coordinates: Coordinates?
+    public let unknownProvenance: Bool?
 
     public init(
         place: String?,
         parish: String?,
         district: String?,
         municipality: String?,
-        country: String?
+        country: String?,
+        coordinates: Coordinates? = nil,
+        unknownProvenance: Bool? = nil
     ) {
         self.place = place
         self.parish = parish
         self.district = district
         self.municipality = municipality
         self.country = country
+        self.coordinates = coordinates
+        self.unknownProvenance = unknownProvenance
     }
 
     public enum CodingKeys: String, CodingKey {
@@ -4529,6 +4655,8 @@ public struct InscriptionFindPlace: Codable, Sendable, Equatable {
         case district
         case municipality
         case country
+        case coordinates
+        case unknownProvenance = "unknown_provenance"
     }
 
     public init(from decoder: Decoder) throws {
@@ -4538,6 +4666,8 @@ public struct InscriptionFindPlace: Codable, Sendable, Equatable {
         self.district = try container.decodeIfPresent(String.self, forKey: .district)
         self.municipality = try container.decodeIfPresent(String.self, forKey: .municipality)
         self.country = try container.decodeIfPresent(String.self, forKey: .country)
+        self.coordinates = try container.decodeIfPresent(Coordinates.self, forKey: .coordinates)
+        self.unknownProvenance = try container.decodeIfPresent(Bool.self, forKey: .unknownProvenance)
     }
 
     public func encode(to encoder: Encoder) throws {
@@ -4547,6 +4677,8 @@ public struct InscriptionFindPlace: Codable, Sendable, Equatable {
         try container.encode(district, forKey: .district)
         try container.encode(municipality, forKey: .municipality)
         try container.encode(country, forKey: .country)
+        try container.encodeIfPresent(coordinates, forKey: .coordinates)
+        try container.encodeIfPresent(unknownProvenance, forKey: .unknownProvenance)
     }
 }
 
@@ -4856,6 +4988,16 @@ public struct InscriptionResult: Codable, Sendable, Equatable {
     public let readings: [InscriptionReadingInfo]
     public let tokens: [InscriptionTokenInfo]
     public let source: InscriptionSourceInfo
+    public let corpus: String?
+    public let corpusLabel: String?
+    public let regionLabel: String?
+    public let sourceId: String?
+    public let sourceUrl: String?
+    public let titleEn: String?
+    public let titleDe: String?
+    public let certaintyNote: String?
+    public let sections: [InscriptionSectionInfo]?
+    public let additionalMatches: [InscriptionResult]?
 
     public init(
         id: String,
@@ -4868,7 +5010,17 @@ public struct InscriptionResult: Codable, Sendable, Equatable {
         runes: String?,
         readings: [InscriptionReadingInfo],
         tokens: [InscriptionTokenInfo],
-        source: InscriptionSourceInfo
+        source: InscriptionSourceInfo,
+        corpus: String? = nil,
+        corpusLabel: String? = nil,
+        regionLabel: String? = nil,
+        sourceId: String? = nil,
+        sourceUrl: String? = nil,
+        titleEn: String? = nil,
+        titleDe: String? = nil,
+        certaintyNote: String? = nil,
+        sections: [InscriptionSectionInfo]? = nil,
+        additionalMatches: [InscriptionResult]? = nil
     ) {
         self.id = id
         self.signum = signum
@@ -4881,6 +5033,16 @@ public struct InscriptionResult: Codable, Sendable, Equatable {
         self.readings = readings
         self.tokens = tokens
         self.source = source
+        self.corpus = corpus
+        self.corpusLabel = corpusLabel
+        self.regionLabel = regionLabel
+        self.sourceId = sourceId
+        self.sourceUrl = sourceUrl
+        self.titleEn = titleEn
+        self.titleDe = titleDe
+        self.certaintyNote = certaintyNote
+        self.sections = sections
+        self.additionalMatches = additionalMatches
     }
 
     public enum CodingKeys: String, CodingKey {
@@ -4895,6 +5057,16 @@ public struct InscriptionResult: Codable, Sendable, Equatable {
         case readings
         case tokens
         case source
+        case corpus
+        case corpusLabel = "corpus_label"
+        case regionLabel = "region_label"
+        case sourceId = "source_id"
+        case sourceUrl = "source_url"
+        case titleEn = "title_en"
+        case titleDe = "title_de"
+        case certaintyNote = "certainty_note"
+        case sections
+        case additionalMatches = "additional_matches"
     }
 
     public init(from decoder: Decoder) throws {
@@ -4910,6 +5082,16 @@ public struct InscriptionResult: Codable, Sendable, Equatable {
         self.readings = try container.decode([InscriptionReadingInfo].self, forKey: .readings)
         self.tokens = try container.decode([InscriptionTokenInfo].self, forKey: .tokens)
         self.source = try container.decode(InscriptionSourceInfo.self, forKey: .source)
+        self.corpus = try container.decodeIfPresent(String.self, forKey: .corpus)
+        self.corpusLabel = try container.decodeIfPresent(String.self, forKey: .corpusLabel)
+        self.regionLabel = try container.decodeIfPresent(String.self, forKey: .regionLabel)
+        self.sourceId = try container.decodeIfPresent(String.self, forKey: .sourceId)
+        self.sourceUrl = try container.decodeIfPresent(String.self, forKey: .sourceUrl)
+        self.titleEn = try container.decodeIfPresent(String.self, forKey: .titleEn)
+        self.titleDe = try container.decodeIfPresent(String.self, forKey: .titleDe)
+        self.certaintyNote = try container.decodeIfPresent(String.self, forKey: .certaintyNote)
+        self.sections = try container.decodeIfPresent([InscriptionSectionInfo].self, forKey: .sections)
+        self.additionalMatches = try container.decodeIfPresent([InscriptionResult].self, forKey: .additionalMatches)
     }
 
     public func encode(to encoder: Encoder) throws {
@@ -4925,6 +5107,16 @@ public struct InscriptionResult: Codable, Sendable, Equatable {
         try container.encode(readings, forKey: .readings)
         try container.encode(tokens, forKey: .tokens)
         try container.encode(source, forKey: .source)
+        try container.encodeIfPresent(corpus, forKey: .corpus)
+        try container.encodeIfPresent(corpusLabel, forKey: .corpusLabel)
+        try container.encodeIfPresent(regionLabel, forKey: .regionLabel)
+        try container.encodeIfPresent(sourceId, forKey: .sourceId)
+        try container.encodeIfPresent(sourceUrl, forKey: .sourceUrl)
+        try container.encodeIfPresent(titleEn, forKey: .titleEn)
+        try container.encodeIfPresent(titleDe, forKey: .titleDe)
+        try container.encodeIfPresent(certaintyNote, forKey: .certaintyNote)
+        try container.encodeIfPresent(sections, forKey: .sections)
+        try container.encodeIfPresent(additionalMatches, forKey: .additionalMatches)
     }
 }
 
@@ -4938,6 +5130,13 @@ public struct InscriptionSummary: Codable, Sendable, Equatable {
     public let transliteration: String
     public let runes: String?
     public let attestsCount: Int
+    public let corpus: String?
+    public let corpusLabel: String?
+    public let regionLabel: String?
+    public let sourceUrl: String?
+    public let titleEn: String?
+    public let titleDe: String?
+    public let source: InscriptionSourceInfo?
 
     public init(
         id: String,
@@ -4948,7 +5147,14 @@ public struct InscriptionSummary: Codable, Sendable, Equatable {
         dating: InscriptionDatingInfo,
         transliteration: String,
         runes: String?,
-        attestsCount: Int
+        attestsCount: Int,
+        corpus: String? = nil,
+        corpusLabel: String? = nil,
+        regionLabel: String? = nil,
+        sourceUrl: String? = nil,
+        titleEn: String? = nil,
+        titleDe: String? = nil,
+        source: InscriptionSourceInfo? = nil
     ) {
         self.id = id
         self.signum = signum
@@ -4959,6 +5165,13 @@ public struct InscriptionSummary: Codable, Sendable, Equatable {
         self.transliteration = transliteration
         self.runes = runes
         self.attestsCount = attestsCount
+        self.corpus = corpus
+        self.corpusLabel = corpusLabel
+        self.regionLabel = regionLabel
+        self.sourceUrl = sourceUrl
+        self.titleEn = titleEn
+        self.titleDe = titleDe
+        self.source = source
     }
 
     public enum CodingKeys: String, CodingKey {
@@ -4971,6 +5184,13 @@ public struct InscriptionSummary: Codable, Sendable, Equatable {
         case transliteration
         case runes
         case attestsCount = "attests_count"
+        case corpus
+        case corpusLabel = "corpus_label"
+        case regionLabel = "region_label"
+        case sourceUrl = "source_url"
+        case titleEn = "title_en"
+        case titleDe = "title_de"
+        case source
     }
 
     public init(from decoder: Decoder) throws {
@@ -4984,6 +5204,13 @@ public struct InscriptionSummary: Codable, Sendable, Equatable {
         self.transliteration = try container.decode(String.self, forKey: .transliteration)
         self.runes = try container.decodeIfPresent(String.self, forKey: .runes)
         self.attestsCount = try container.decode(Int.self, forKey: .attestsCount)
+        self.corpus = try container.decodeIfPresent(String.self, forKey: .corpus)
+        self.corpusLabel = try container.decodeIfPresent(String.self, forKey: .corpusLabel)
+        self.regionLabel = try container.decodeIfPresent(String.self, forKey: .regionLabel)
+        self.sourceUrl = try container.decodeIfPresent(String.self, forKey: .sourceUrl)
+        self.titleEn = try container.decodeIfPresent(String.self, forKey: .titleEn)
+        self.titleDe = try container.decodeIfPresent(String.self, forKey: .titleDe)
+        self.source = try container.decodeIfPresent(InscriptionSourceInfo.self, forKey: .source)
     }
 
     public func encode(to encoder: Encoder) throws {
@@ -4997,33 +5224,49 @@ public struct InscriptionSummary: Codable, Sendable, Equatable {
         try container.encode(transliteration, forKey: .transliteration)
         try container.encode(runes, forKey: .runes)
         try container.encode(attestsCount, forKey: .attestsCount)
+        try container.encodeIfPresent(corpus, forKey: .corpus)
+        try container.encodeIfPresent(corpusLabel, forKey: .corpusLabel)
+        try container.encodeIfPresent(regionLabel, forKey: .regionLabel)
+        try container.encodeIfPresent(sourceUrl, forKey: .sourceUrl)
+        try container.encodeIfPresent(titleEn, forKey: .titleEn)
+        try container.encodeIfPresent(titleDe, forKey: .titleDe)
+        try container.encodeIfPresent(source, forKey: .source)
     }
 }
 
 public struct InscriptionsListResult: Codable, Sendable, Equatable {
     public let inscriptions: [InscriptionSummary]
     public let source: InscriptionSourceInfo
+    public let sources: [InscriptionSourceInfo]?
 
-    public init(inscriptions: [InscriptionSummary], source: InscriptionSourceInfo) {
+    public init(
+        inscriptions: [InscriptionSummary],
+        source: InscriptionSourceInfo,
+        sources: [InscriptionSourceInfo]? = nil
+    ) {
         self.inscriptions = inscriptions
         self.source = source
+        self.sources = sources
     }
 
     public enum CodingKeys: String, CodingKey {
         case inscriptions
         case source
+        case sources
     }
 
     public init(from decoder: Decoder) throws {
         let container = try decoder.container(keyedBy: CodingKeys.self)
         self.inscriptions = try container.decode([InscriptionSummary].self, forKey: .inscriptions)
         self.source = try container.decode(InscriptionSourceInfo.self, forKey: .source)
+        self.sources = try container.decodeIfPresent([InscriptionSourceInfo].self, forKey: .sources)
     }
 
     public func encode(to encoder: Encoder) throws {
         var container = encoder.container(keyedBy: CodingKeys.self)
         try container.encode(inscriptions, forKey: .inscriptions)
         try container.encode(source, forKey: .source)
+        try container.encodeIfPresent(sources, forKey: .sources)
     }
 }
 
@@ -6033,17 +6276,20 @@ public struct ComparePayload: Codable, Sendable, Equatable {
     public let alliterationGroups: [CompareAlliterationGroup]
     public let rhymeGroups: [CompareRhymeGroup]
     public let inscriptionsSource: InscriptionSourceInfo?
+    public let inscriptionsSources: [InscriptionSourceInfo]?
 
     public init(
         words: [CompareWord],
         alliterationGroups: [CompareAlliterationGroup],
         rhymeGroups: [CompareRhymeGroup],
-        inscriptionsSource: InscriptionSourceInfo?
+        inscriptionsSource: InscriptionSourceInfo?,
+        inscriptionsSources: [InscriptionSourceInfo]? = nil
     ) {
         self.words = words
         self.alliterationGroups = alliterationGroups
         self.rhymeGroups = rhymeGroups
         self.inscriptionsSource = inscriptionsSource
+        self.inscriptionsSources = inscriptionsSources
     }
 
     public enum CodingKeys: String, CodingKey {
@@ -6051,6 +6297,7 @@ public struct ComparePayload: Codable, Sendable, Equatable {
         case alliterationGroups = "alliteration_groups"
         case rhymeGroups = "rhyme_groups"
         case inscriptionsSource = "inscriptions_source"
+        case inscriptionsSources = "inscriptions_sources"
     }
 
     public init(from decoder: Decoder) throws {
@@ -6059,6 +6306,7 @@ public struct ComparePayload: Codable, Sendable, Equatable {
         self.alliterationGroups = try container.decode([CompareAlliterationGroup].self, forKey: .alliterationGroups)
         self.rhymeGroups = try container.decode([CompareRhymeGroup].self, forKey: .rhymeGroups)
         self.inscriptionsSource = try container.decodeIfPresent(InscriptionSourceInfo.self, forKey: .inscriptionsSource)
+        self.inscriptionsSources = try container.decodeIfPresent([InscriptionSourceInfo].self, forKey: .inscriptionsSources)
     }
 
     public func encode(to encoder: Encoder) throws {
@@ -6067,6 +6315,7 @@ public struct ComparePayload: Codable, Sendable, Equatable {
         try container.encode(alliterationGroups, forKey: .alliterationGroups)
         try container.encode(rhymeGroups, forKey: .rhymeGroups)
         try container.encode(inscriptionsSource, forKey: .inscriptionsSource)
+        try container.encodeIfPresent(inscriptionsSources, forKey: .inscriptionsSources)
     }
 }
 
@@ -7137,6 +7386,171 @@ public struct VariantRendering: Codable, Sendable, Equatable {
     }
 }
 
+public struct Coordinates: Codable, Sendable, Equatable {
+    public let lat: Double
+    public let lon: Double
+
+    public init(lat: Double, lon: Double) {
+        self.lat = lat
+        self.lon = lon
+    }
+
+    public enum CodingKeys: String, CodingKey {
+        case lat
+        case lon
+    }
+
+    public init(from decoder: Decoder) throws {
+        let container = try decoder.container(keyedBy: CodingKeys.self)
+        self.lat = try container.decode(Double.self, forKey: .lat)
+        self.lon = try container.decode(Double.self, forKey: .lon)
+    }
+
+    public func encode(to encoder: Encoder) throws {
+        var container = encoder.container(keyedBy: CodingKeys.self)
+        try container.encode(lat, forKey: .lat)
+        try container.encode(lon, forKey: .lon)
+    }
+}
+
+public struct DamageSpan: Codable, Sendable, Equatable {
+    public let kind: String
+    public let start: Int
+    public let end: Int
+
+    public init(
+        kind: String,
+        start: Int,
+        end: Int
+    ) {
+        self.kind = kind
+        self.start = start
+        self.end = end
+    }
+
+    public enum CodingKeys: String, CodingKey {
+        case kind
+        case start
+        case end
+    }
+
+    public init(from decoder: Decoder) throws {
+        let container = try decoder.container(keyedBy: CodingKeys.self)
+        self.kind = try container.decode(String.self, forKey: .kind)
+        self.start = try container.decode(Int.self, forKey: .start)
+        self.end = try container.decode(Int.self, forKey: .end)
+    }
+
+    public func encode(to encoder: Encoder) throws {
+        var container = encoder.container(keyedBy: CodingKeys.self)
+        try container.encode(kind, forKey: .kind)
+        try container.encode(start, forKey: .start)
+        try container.encode(end, forKey: .end)
+    }
+}
+
+public struct InscriptionLineInfo: Codable, Sendable, Equatable {
+    public let index: Int
+    public let text: String
+    public let cleaned: String?
+    public let runes: String?
+    public let runesBasis: String?
+    public let runesReason: String?
+    public let damage: [DamageSpan]?
+
+    public init(
+        index: Int,
+        text: String,
+        cleaned: String? = nil,
+        runes: String? = nil,
+        runesBasis: String? = nil,
+        runesReason: String? = nil,
+        damage: [DamageSpan]? = nil
+    ) {
+        self.index = index
+        self.text = text
+        self.cleaned = cleaned
+        self.runes = runes
+        self.runesBasis = runesBasis
+        self.runesReason = runesReason
+        self.damage = damage
+    }
+
+    public enum CodingKeys: String, CodingKey {
+        case index
+        case text
+        case cleaned
+        case runes
+        case runesBasis = "runes_basis"
+        case runesReason = "runes_reason"
+        case damage
+    }
+
+    public init(from decoder: Decoder) throws {
+        let container = try decoder.container(keyedBy: CodingKeys.self)
+        self.index = try container.decode(Int.self, forKey: .index)
+        self.text = try container.decode(String.self, forKey: .text)
+        self.cleaned = try container.decodeIfPresent(String.self, forKey: .cleaned)
+        self.runes = try container.decodeIfPresent(String.self, forKey: .runes)
+        self.runesBasis = try container.decodeIfPresent(String.self, forKey: .runesBasis)
+        self.runesReason = try container.decodeIfPresent(String.self, forKey: .runesReason)
+        self.damage = try container.decodeIfPresent([DamageSpan].self, forKey: .damage)
+    }
+
+    public func encode(to encoder: Encoder) throws {
+        var container = encoder.container(keyedBy: CodingKeys.self)
+        try container.encode(index, forKey: .index)
+        try container.encode(text, forKey: .text)
+        try container.encodeIfPresent(cleaned, forKey: .cleaned)
+        try container.encodeIfPresent(runes, forKey: .runes)
+        try container.encodeIfPresent(runesBasis, forKey: .runesBasis)
+        try container.encodeIfPresent(runesReason, forKey: .runesReason)
+        try container.encodeIfPresent(damage, forKey: .damage)
+    }
+}
+
+public struct InscriptionSectionInfo: Codable, Sendable, Equatable {
+    public let label: String
+    public let variantGroup: String?
+    public let period: String
+    public let lines: [InscriptionLineInfo]
+
+    public init(
+        label: String,
+        variantGroup: String? = nil,
+        period: String,
+        lines: [InscriptionLineInfo]
+    ) {
+        self.label = label
+        self.variantGroup = variantGroup
+        self.period = period
+        self.lines = lines
+    }
+
+    public enum CodingKeys: String, CodingKey {
+        case label
+        case variantGroup = "variant_group"
+        case period
+        case lines
+    }
+
+    public init(from decoder: Decoder) throws {
+        let container = try decoder.container(keyedBy: CodingKeys.self)
+        self.label = try container.decode(String.self, forKey: .label)
+        self.variantGroup = try container.decodeIfPresent(String.self, forKey: .variantGroup)
+        self.period = try container.decode(String.self, forKey: .period)
+        self.lines = try container.decode([InscriptionLineInfo].self, forKey: .lines)
+    }
+
+    public func encode(to encoder: Encoder) throws {
+        var container = encoder.container(keyedBy: CodingKeys.self)
+        try container.encode(label, forKey: .label)
+        try container.encodeIfPresent(variantGroup, forKey: .variantGroup)
+        try container.encode(period, forKey: .period)
+        try container.encode(lines, forKey: .lines)
+    }
+}
+
 // MARK: - Request Models
 
 public enum SearchMode: Codable, Sendable, Equatable, Hashable {
@@ -7505,6 +7919,7 @@ public struct AnalyseRequest: Codable, Sendable, Equatable {
 
 public struct WriteRequest: Codable, Sendable, Equatable {
     public let textOrId: String
+    public let slot: String?
     public let pairing: String?
     public let separator: Separator?
     public let direction: Direction?
@@ -7513,6 +7928,7 @@ public struct WriteRequest: Codable, Sendable, Equatable {
 
     public init(
         textOrId: String,
+        slot: String? = nil,
         pairing: String? = nil,
         separator: Separator? = nil,
         direction: Direction? = nil,
@@ -7520,6 +7936,7 @@ public struct WriteRequest: Codable, Sendable, Equatable {
         trace: Bool? = nil
     ) {
         self.textOrId = textOrId
+        self.slot = slot
         self.pairing = pairing
         self.separator = separator
         self.direction = direction
@@ -7529,6 +7946,7 @@ public struct WriteRequest: Codable, Sendable, Equatable {
 
     public enum CodingKeys: String, CodingKey {
         case textOrId = "text_or_id"
+        case slot
         case pairing
         case separator
         case direction
@@ -7539,6 +7957,7 @@ public struct WriteRequest: Codable, Sendable, Equatable {
     public init(from decoder: Decoder) throws {
         let container = try decoder.container(keyedBy: CodingKeys.self)
         self.textOrId = try container.decode(String.self, forKey: .textOrId)
+        self.slot = try container.decodeIfPresent(String.self, forKey: .slot)
         self.pairing = try container.decodeIfPresent(String.self, forKey: .pairing)
         self.separator = try container.decodeIfPresent(Separator.self, forKey: .separator)
         self.direction = try container.decodeIfPresent(Direction.self, forKey: .direction)
@@ -7549,6 +7968,7 @@ public struct WriteRequest: Codable, Sendable, Equatable {
     public func encode(to encoder: Encoder) throws {
         var container = encoder.container(keyedBy: CodingKeys.self)
         try container.encode(textOrId, forKey: .textOrId)
+        try container.encodeIfPresent(slot, forKey: .slot)
         try container.encodeIfPresent(pairing, forKey: .pairing)
         try container.encodeIfPresent(separator, forKey: .separator)
         try container.encodeIfPresent(direction, forKey: .direction)
