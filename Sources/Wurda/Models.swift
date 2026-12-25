@@ -1489,6 +1489,7 @@ public struct EntryDetail: Codable, Sendable, Equatable {
     public let attestations: [Attestation]?
     public let noTableReason: String?
     public let crossLinks: [CrossLinkInfo]?
+    public let spellings: [String]?
 
     public init(
         id: String,
@@ -1506,7 +1507,8 @@ public struct EntryDetail: Codable, Sendable, Equatable {
         label: Label,
         attestations: [Attestation]? = nil,
         noTableReason: String? = nil,
-        crossLinks: [CrossLinkInfo]? = nil
+        crossLinks: [CrossLinkInfo]? = nil,
+        spellings: [String]? = nil
     ) {
         self.id = id
         self.language = language
@@ -1524,6 +1526,7 @@ public struct EntryDetail: Codable, Sendable, Equatable {
         self.attestations = attestations
         self.noTableReason = noTableReason
         self.crossLinks = crossLinks
+        self.spellings = spellings
     }
 
     public enum CodingKeys: String, CodingKey {
@@ -1543,6 +1546,7 @@ public struct EntryDetail: Codable, Sendable, Equatable {
         case attestations
         case noTableReason = "no_table_reason"
         case crossLinks = "cross_links"
+        case spellings
     }
 
     public init(from decoder: Decoder) throws {
@@ -1563,6 +1567,7 @@ public struct EntryDetail: Codable, Sendable, Equatable {
         self.attestations = try container.decodeIfPresent([Attestation].self, forKey: .attestations)
         self.noTableReason = try container.decodeIfPresent(String.self, forKey: .noTableReason)
         self.crossLinks = try container.decodeIfPresent([CrossLinkInfo].self, forKey: .crossLinks)
+        self.spellings = try container.decodeIfPresent([String].self, forKey: .spellings)
     }
 
     public func encode(to encoder: Encoder) throws {
@@ -1583,6 +1588,7 @@ public struct EntryDetail: Codable, Sendable, Equatable {
         try container.encodeIfPresent(attestations, forKey: .attestations)
         try container.encodeIfPresent(noTableReason, forKey: .noTableReason)
         try container.encodeIfPresent(crossLinks, forKey: .crossLinks)
+        try container.encodeIfPresent(spellings, forKey: .spellings)
     }
 }
 

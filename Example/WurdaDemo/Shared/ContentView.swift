@@ -180,6 +180,10 @@ struct EntryView: View {
                         Text(summaryLine(for: detail))
                             .font(.caption)
                             .foregroundStyle(.secondary)
+                        if let spellings = detail.spellings, !spellings.isEmpty {
+                            Text("Also spelled: \(spellings.joined(separator: ", "))")
+                                .font(.caption)
+                        }
                         if let sources = detail.label.dictionarySources, !sources.isEmpty {
                             Text("Dictionary sources: \(sources.joined(separator: ", "))")
                                 .font(.caption)
@@ -222,7 +226,7 @@ struct EntryView: View {
                     Section("Senses") {
                         ForEach(Array(detail.senses.enumerated()), id: \.element.id) { index, sense in
                             VStack(alignment: .leading, spacing: 3) {
-                                Text("\(index + 1). " + sense.glosses.map(\.text).joined(separator: "; "))
+                                Text("\(index + 1). " + sense.glosses.map(glossText).joined(separator: "; "))
                                 let provenance = senseProvenance(for: sense)
                                 if !provenance.isEmpty {
                                     Text(provenance)
@@ -298,6 +302,13 @@ struct EntryView: View {
         return parts.joined(separator: ", ")
     }
 
+    /// Names the language of a meaning that is not in English, such as "German: schwert".
+    private func glossText(_ gloss: GlossItem) -> String {
+        if gloss.lang == "en" { return gloss.text }
+        let name = Locale(identifier: "en").localizedString(forLanguageCode: gloss.lang) ?? gloss.lang
+        return "\(name): \(gloss.text)"
+    }
+
     private func senseProvenance(for sense: SenseItem) -> String {
         if let sources = sense.label?.dictionarySources, !sources.isEmpty {
             return sources.joined(separator: ", ")
@@ -355,6 +366,13 @@ struct RunesView: View {
         _selectedLanguage = State(initialValue: firstLang)
         _selectedPairing = State(initialValue: firstPairing)
     }
+
+    /// Example input per language. It changes with the language until the user types something else.
+    private static let examples: [String: (word: String, runes: String)] = [
+        "gem-pro": (word: "wulfaz", runes: "ᚹᚢᛚᚠᚨᛉ"),
+        "non": (word: "non/konungr-1", runes: "ᚴᚢᚾᚢᚴᛦ"),
+        "ofs": (word: "kening", runes: "ᚳᛖᚾᛁᛝ"),
+    ]
 
     private var currentVariants: [RuneVariantInfo] {
         catalog.language(selectedLanguage)?.variants ?? []
@@ -448,12 +466,10 @@ struct RunesView: View {
                 if let first = catalog.language(newLang)?.defaultVariant {
                     selectedPairing = first.pairingId
                 }
-                if newLang == "non" && wordInput == "wulfaz" {
-                    wordInput = "non/konungr-1"
-                    runesInput = "ᚴᚢᚾᚢᚴᛦ"
-                } else if newLang == "gem-pro" && wordInput == "non/konungr-1" {
-                    wordInput = "wulfaz"
-                    runesInput = "ᚹᚢᛚᚠᚨᛉ"
+                if let example = Self.examples[newLang],
+                   Self.examples.values.contains(where: { $0.word == wordInput }) {
+                    wordInput = example.word
+                    runesInput = example.runes
                 }
                 runWrite()
             }

@@ -1,6 +1,6 @@
 # Wurda for Swift
 
-Swift package wrapping the Wurda Proto-Germanic, Old Norse, and runic SDK via UniFFI and a binary XCFramework.
+Swift package wrapping the Wurda Proto-Germanic, Old Norse, Old Frisian, and runic SDK via UniFFI and a binary XCFramework.
 
 This package ships **no data** and **no fonts**. Every app supplies its own `.wpk` pack files and matching `.minisig` signatures.
 
@@ -44,9 +44,17 @@ WURDA_LOCAL_XCFRAMEWORK=1 WURDA_XCFRAMEWORK_PATH=LocalXCFramework/WurdaFFI.xcfra
 | --- | --- | --- | --- |
 | `wurda-lexicon-gem-pro-2026.10.01-3.wpk` | Proto-Germanic (`gem-pro`) | Signed release | 4,766,611 B |
 | `wurda-lexicon-non-2026.12.24-1.wpk` | Old Norse (`non`) | Unsigned preview (not committed or published) | 4,946,554 B |
+| `wurda-lexicon-ofs-2026.12.25-1.wpk` | Old Frisian (`ofs`) | Unsigned preview (not committed or published) | 917,753 B |
 | `wurda-inscriptions-2026.12.20-1.wpk` | Elder Futhark inscriptions | Signed release | 213,032 B |
 
-The Old Norse preview pack uses pack format 2.3 and requires the `old-norse` engine build.
+The Old Norse preview pack uses pack format 2.3 and requires the `old-norse` engine build. The Old Frisian preview pack uses pack format 2.4 and requires the `old-frisian` engine build.
+
+### Old Frisian
+
+- Many meanings come from Karl von Richthofen's *Altfriesisches Wörterbuch* (1840) and are German. `GlossItem.lang` is `"de"` for them, so show the language next to the text.
+- `EntryDetail.spellings` lists further spellings of the headword. It is `nil` for other packs.
+- Runes use the pairing `ofs.anglo-frisian-futhorc`. They are a convention of Wurda, because Old Frisian is known from manuscripts only.
+- There are no verse rules: `alliterate`, `rhyme` and `metre` throw an error for `ofs`.
 
 ### Opening one or several packs
 
@@ -159,15 +167,16 @@ Measured with `WurdaDemoTests.testMeasureOpenTimeAndMemory` (5 runs for median o
 
 ## Demo App
 
-`Example/WurdaDemo` provides a language picker (from `catalog().loadedLanguages`), search in both languages, an entry view showing dictionary sources, cross-language links (`non/ulfr-1` and `gem-pro/wulfaz-1`), inflection tables or missing-table reasons, and a runes view with all three Younger Futhark variants and the staveless font note. The name builder tab is Proto-Germanic only.
+`Example/WurdaDemo` provides a language picker (from `catalog().loadedLanguages`), search in each loaded language, an entry view showing dictionary sources, cross-language links (`non/ulfr-1` and `gem-pro/wulfaz-1`), inflection tables or missing-table reasons, and a runes view with all three Younger Futhark variants and the staveless font note. The name builder tab is Proto-Germanic only.
 
-The unsigned Old Norse preview pack is copied and opened **only in Debug builds**. Release builds exclude unsigned `.wpk` files in the `Copy Signed Packs` build phase and only call `Wurda(lexicon:inscriptions:verify: .signed)`.
+The unsigned Old Norse and Old Frisian preview packs are copied and opened **only in Debug builds**. Release builds exclude unsigned `.wpk` files in the `Copy Signed Packs` build phase and only call `Wurda(lexicon:inscriptions:verify: .signed)`.
 
 ## Licences and Attribution
 
 - **Code** (`wurda` and `wurda-swift`): MPL-2.0.
 - **Proto-Germanic lexicon pack** (`wurda-lexicon-gem-pro-2026.10.01-3.wpk`): CC BY-SA 4.0. Required attribution: `English Wiktionary contributors via kaikki.org (wiktextract; Tatu Ylonen, LREC 2022) and Wurda contributors, CC BY-SA 4.0`.
 - **Old Norse preview pack** (`wurda-lexicon-non-2026.12.24-1.wpk`): CC BY-SA 4.0 (Wiktionary) and Public Domain text (Zoega 1910). Engine attribution: `English Wiktionary contributors via kaikki.org (wiktextract; Tatu Ylonen, LREC 2022), CC BY-SA 4.0; Geir T. Zoega, A Concise Dictionary of Old Icelandic (1910), public domain text; Wurda contributors`. Release mode with Zoega stays blocked until digital-text provenance is confirmed.
+- **Old Frisian preview pack** (`wurda-lexicon-ofs-2026.12.25-1.wpk`): CC BY-SA 4.0 (Wiktionary) and public domain (Richthofen 1840). Read the engine attribution from `info()`.
 - **Inscriptions pack** (`wurda-inscriptions-2026.12.20-1.wpk`): ODbL-1.0 AND DbCL-1.0. Required attribution: `Based on the Scandinavian Runic-text Database, Uppsala University (ODbL), https://www.uu.se/institution/nordiska-sprak/forskning/projekt/samnordisk-runtextdatabas`.
 - **Optional staveless font** (not bundled): BabelStone Runic Staveless, SIL OFL 1.1.
 
@@ -183,11 +192,12 @@ swift package resolve --disable-keychain
 # Check that Models.swift matches the pinned wurda schemas
 node scripts/generate-models.mjs --check --schema-dir /path/to/wurda/schemas/cli
 
-# Run tests against a local XCFramework (and optional local Old Norse preview pack)
+# Run tests against a local XCFramework (and optional local Old Norse and Old Frisian preview packs)
 WURDA_LOCAL_XCFRAMEWORK=1 \
 WURDA_XCFRAMEWORK_PATH=LocalXCFramework/WurdaFFI.xcframework \
 WURDA_OLD_NORSE_PACK=/path/to/wurda-lexicon-non-2026.12.24-1.wpk \
 WURDA_REQUIRE_OLD_NORSE_PACK=1 \
+WURDA_OLD_FRISIAN_PACK=/path/to/wurda-lexicon-ofs-2026.12.25-1.wpk \
 CI=true \
 swift test --disable-keychain
 ```

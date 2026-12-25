@@ -461,6 +461,64 @@ final class WurdaTests: XCTestCase {
         XCTAssertFalse(havamal.metres.isEmpty)
     }
 
+    // MARK: - Old Frisian
+
+    func testPacklessOldFrisianWritesTheFuthorcAsAConvention() throws {
+        let wurda = try Wurda(packs: [])
+        let oldFrisian = try XCTUnwrap(try wurda.catalog().language("ofs"))
+        XCTAssertEqual(oldFrisian.name, "Old Frisian")
+        XCTAssertFalse(oldFrisian.hasLoadedPack)
+        XCTAssertEqual(oldFrisian.variants.map(\.pairingId), ["ofs.anglo-frisian-futhorc"])
+
+        let written = try wurda.write(WriteRequest(textOrId: "kening", pairing: "ofs.anglo-frisian-futhorc"))
+        XCTAssertEqual(written.text, "ᚳᛖᚾᛁᛝ")
+        XCTAssertEqual(written.transliteration, "ceniŋ")
+        XCTAssertEqual(written.label.kind, .reconstructed)
+    }
+
+    func testSpellingsAreOptionalOnEntries() throws {
+        let wurda = try Self.openRealPacks()
+        guard case .found(let entry) = try wurda.entry(EntryRequest(idOrLemma: "gem-pro/kuningaz-1")) else {
+            XCTFail("Expected .found for gem-pro/kuningaz-1")
+            return
+        }
+        XCTAssertNil(entry.spellings)
+
+        let encoded = try JSONEncoder().encode(entry)
+        var object = try XCTUnwrap(try JSONSerialization.jsonObject(with: encoded) as? [String: Any])
+        XCTAssertNil(object["spellings"])
+        object["spellings"] = ["kining", "koning"]
+        let decoded = try JSONDecoder().decode(EntryDetail.self, from: JSONSerialization.data(withJSONObject: object))
+        XCTAssertEqual(decoded.spellings, ["kining", "koning"])
+    }
+
+    func testOldFrisianPack() throws {
+        guard let path = ProcessInfo.processInfo.environment["WURDA_OLD_FRISIAN_PACK"], !path.isEmpty else {
+            throw XCTSkip("Set WURDA_OLD_FRISIAN_PACK to the Old Frisian preview pack to run this test.")
+        }
+        let pgmcURL = try Self.packsDirectory().appendingPathComponent("wurda-lexicon-gem-pro-2026.10.01-3.wpk")
+        let wurda = try Wurda(lexicons: [pgmcURL, URL(fileURLWithPath: path)], verify: .developmentOnly)
+
+        let german = try wurda.search(SearchRequest(query: "schwert", language: "ofs", limit: 5))
+        let swerd = try XCTUnwrap(german.hits.first(where: { $0.entryId == "ofs/swerd-1" }))
+        XCTAssertEqual(swerd.lemma, "swerd")
+
+        guard case .found(let kening) = try wurda.entry(EntryRequest(idOrLemma: "ofs/kening-1", withRunes: true)) else {
+            XCTFail("Expected .found for ofs/kening-1")
+            return
+        }
+        XCTAssertTrue(try XCTUnwrap(kening.spellings).contains("koning"))
+        XCTAssertTrue(kening.senses.flatMap(\.glosses).contains(where: { $0.lang == "de" && $0.text == "könig" }))
+        XCTAssertEqual(kening.runes?.text, "ᚳᛖᚾᛁᛝ")
+        XCTAssertTrue((kening.crossLinks ?? []).contains(where: { $0.entryId == "gem-pro/kuningaz-1" }))
+
+        let forms = try wurda.paradigm("ofs/kening-1")
+        XCTAssertTrue(forms.rows.contains(where: { $0.forms.contains(where: { $0.form == "keninges" }) }))
+
+        // There are no verse rules for Old Frisian, and a comparison works without them.
+        XCTAssertThrowsError(try wurda.alliterate(AlliterateRequest(word: "kening", language: "ofs")))
+    }
+
     func testDualPackOpenAndReopenLater() throws {
         let dir = try Self.packsDirectory()
         let pgmcURL = dir.appendingPathComponent("wurda-lexicon-gem-pro-2026.10.01-3.wpk")

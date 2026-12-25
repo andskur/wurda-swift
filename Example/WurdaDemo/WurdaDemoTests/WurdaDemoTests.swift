@@ -34,8 +34,8 @@ final class WurdaDemoTests: XCTestCase {
     func testBundledSearchWriteAndForms() throws {
         let wurda = try openBundledWurda()
         let info = try wurda.info()
-        // Confirms Xcode linked the old-norse XCFramework rather than an older release.
-        XCTAssertEqual(info.alphabetRulePackVersion, "2026.12.8")
+        // Confirms Xcode linked the old-frisian XCFramework rather than an older release.
+        XCTAssertEqual(info.alphabetRulePackVersion, "2026.12.10")
 
         let hits = try wurda.search(SearchRequest(query: "wolf", language: "gem-pro", mode: .auto, limit: 3, typos: true))
         XCTAssertEqual(hits.hits.count, 3)
@@ -59,7 +59,7 @@ final class WurdaDemoTests: XCTestCase {
     func testCatalogListsBothLanguagesAndVariants() throws {
         let wurda = try openBundledWurda()
         let catalog = try wurda.catalog()
-        XCTAssertEqual(catalog.languages.map(\.code), ["gem-pro", "non"])
+        XCTAssertEqual(catalog.languages.map(\.code), ["gem-pro", "non", "ang", "ofs"])
 
         let oldNorse = try XCTUnwrap(catalog.language("non"))
         XCTAssertEqual(oldNorse.variants.count, 3)
