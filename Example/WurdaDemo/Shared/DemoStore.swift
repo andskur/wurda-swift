@@ -73,11 +73,12 @@ final class DemoStore: ObservableObject {
     }
 
     #if DEBUG
-    /// Unsigned Old Norse and Gothic preview packs, from the environment or the Debug bundle.
+    /// Unsigned Old Norse, Gothic and Old English preview packs, from the environment or the Debug bundle.
     private static func debugPreviewPackURLs() -> [URL] {
         let packs = [
             ("WURDA_OLD_NORSE_PACK", "wurda-lexicon-non-2026.12.24-1"),
             ("WURDA_GOTHIC_PACK", "wurda-lexicon-got-2026.12.25-1"),
+            ("WURDA_OLD_ENGLISH_PACK", "wurda-lexicon-ang-2026.12.25-1"),
         ]
         return packs.compactMap { variable, name in
             if let path = ProcessInfo.processInfo.environment[variable],

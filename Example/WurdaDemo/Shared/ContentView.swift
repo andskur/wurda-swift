@@ -185,6 +185,11 @@ struct EntryView: View {
                                 .font(.caption)
                                 .foregroundStyle(.secondary)
                         }
+                        if let spellings = detail.otherSpellings, !spellings.isEmpty {
+                            Text("Also spelled: \(spellings.joined(separator: ", "))")
+                                .font(.caption)
+                                .foregroundStyle(.secondary)
+                        }
                         if let place = detail.inText, let verse = place.verses.first {
                             Text("In the \(place.text): \(verse)")
                                 .font(.caption)
@@ -465,6 +470,7 @@ struct RunesView: View {
                     "gem-pro": ("wulfaz", "ᚹᚢᛚᚠᚨᛉ"),
                     "non": ("non/konungr-1", "ᚴᚢᚾᚢᚴᛦ"),
                     "got": ("got/wulfs-1", "𐍅𐌿𐌻𐍆𐍃"),
+                    "ang": ("ang/cyning-1", "ᚳᚣᚾᛁᛝ"),
                 ]
                 if let example = examples[newLang],
                    examples.values.contains(where: { $0.0 == wordInput }) {

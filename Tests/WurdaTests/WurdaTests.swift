@@ -767,4 +767,64 @@ final class WurdaTests: XCTestCase {
         let analysed = try wurda.analyse(AnalyseRequest(form: "dagis", language: "got"))
         XCTAssertEqual(analysed.analyses.first?.inText?.verses, ["John 11:9"])
     }
+
+    // MARK: - Old English
+
+    func testOldEnglishWithoutItsPack() throws {
+        let wurda = try Self.openRealPacks()
+        let oldEnglish = try XCTUnwrap(wurda.catalog().language("ang"))
+        XCTAssertEqual(oldEnglish.name, "Old English")
+        XCTAssertFalse(oldEnglish.hasLoadedPack)
+        XCTAssertEqual(oldEnglish.variants.map(\.pairingId), ["ang.futhorc"])
+        XCTAssertEqual(oldEnglish.defaultVariant?.scriptId, "anglo-frisian-futhorc")
+
+        let written = try wurda.write(WriteRequest(textOrId: "cyning", pairing: "ang.futhorc"))
+        XCTAssertEqual(written.text, "ᚳᚣᚾᛁᛝ")
+        XCTAssertEqual(written.label.kind, .reconstructed)
+        let read = try wurda.read(ReadRequest(runes: "ᚳᚣᚾᛁᛝ", pairing: "ang.futhorc"))
+        XCTAssertEqual(read.transliteration, "cyniŋ")
+    }
+
+    func testOldEnglishWithItsPack() throws {
+        guard let path = ProcessInfo.processInfo.environment["WURDA_OLD_ENGLISH_PACK"], !path.isEmpty else {
+            throw XCTSkip("Set WURDA_OLD_ENGLISH_PACK to a wurda-lexicon-ang .wpk path.")
+        }
+        let lexicon = try Self.packsDirectory()
+            .appendingPathComponent("wurda-lexicon-gem-pro-2026.10.01-3.wpk")
+        let wurda = try Wurda(
+            lexicons: [lexicon, URL(fileURLWithPath: path)],
+            verify: .developmentOnly
+        )
+        XCTAssertEqual(try wurda.catalog().loadedLanguages.map(\.code), ["gem-pro", "ang"])
+
+        guard case .found(let cyning) = try wurda.entry(EntryRequest(idOrLemma: "ang/cyning-1", withRunes: true)) else {
+            XCTFail("Expected .found for ang/cyning-1")
+            return
+        }
+        XCTAssertEqual(cyning.label.kind, .attested)
+        XCTAssertEqual(cyning.runes?.text, "ᚳᚣᚾᛁᛝ")
+        XCTAssertTrue(cyning.otherSpellings?.contains("cyng") == true)
+        XCTAssertTrue(cyning.senses.contains { $0.glosses.contains { $0.text.contains("king, ruler") } })
+
+        let wulf = try wurda.paradigm("ang/wulf-1")
+        let dative = wulf.rows.first { $0.slot == "Case=Dat|Number=Plur" }
+        XCTAssertEqual(dative?.forms.map(\.form), ["wulfum"])
+
+        guard case .found(let entry) = try wurda.entry(EntryRequest(idOrLemma: "ang/wulf-1")) else {
+            XCTFail("Expected .found for ang/wulf-1")
+            return
+        }
+        XCTAssertTrue(entry.etymology.links.contains { $0.targetId == "gem-pro/wulfaz-1" })
+
+        let hits = try wurda.search(SearchRequest(query: "king", language: "ang", limit: 5)).hits
+        XCTAssertTrue(hits.contains { $0.entryId == "ang/cyning-1" })
+        XCTAssertTrue(hits.allSatisfy { $0.language == "ang" })
+
+        // Beowulf 199, as quoted by Schipper (1910). The dictionary knows that "cwæð" is a verb.
+        let verse = try wurda.metre(
+            MetreRequest(language: "ang", metre: "germanic_long_line", text: "gōdne gegyrwan / cwæð hē gūðcyning")
+        )
+        XCTAssertEqual(verse.language, "ang")
+        XCTAssertEqual(verse.metres.first?.verdict, .fits)
+    }
 }
