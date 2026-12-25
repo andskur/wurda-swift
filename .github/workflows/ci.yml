@@ -14,7 +14,7 @@ permissions:
   contents: read
 
 env:
-  WURDA_REF: "21f09123e53f0ee37610215963fae24688ced459" # OLD-NORSE-STAGE-DEP
+  WURDA_REF: "d2e5d75fe05b075c718d344b98fe752f2aa309a4" # OLD-NORSE-STAGE-DEP
 
 jobs:
   checks:
