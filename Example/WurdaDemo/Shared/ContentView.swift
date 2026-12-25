@@ -655,7 +655,6 @@ struct NameView: View {
     }
 }
 
-/// The forms of a word in medieval texts, with page and line of the edition.
 /// How often a word is carved in the loaded inscriptions, and in which spellings.
 private struct CarvedSpellingLines: View {
     let carved: CarvedOnSummary
@@ -673,6 +672,7 @@ private struct CarvedSpellingLines: View {
     }
 }
 
+/// The forms of a word in medieval texts, with page and line of the edition.
 private struct TextFormLines: View {
     let evidence: TextEvidence
 
