@@ -70,6 +70,8 @@ for photo in photos.photos(for: "dr-207") {
 }
 ```
 
+Some pictures from Wikimedia Commons are not in the folder. For these `fileURL(for:)` is `nil`, and `photo.remoteURL` is the address to load them from.
+
 Every picture has its own licence. Show `credit` next to it, with links to `licenceURL` and `sourceURL`.
 
 ## Licences and Attribution

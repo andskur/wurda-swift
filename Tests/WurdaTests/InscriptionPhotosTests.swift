@@ -24,6 +24,15 @@ final class InscriptionPhotosTests: XCTestCase {
                 "source_name": "National Museum of Denmark (Nationalmuseet)",
                 "source_url": "https://samlinger.natmus.dk/do/asset/4148",
                 "changes": "resized", "also_shows": []
+              }, {
+                "file": null, "width": 960, "height": 640, "bytes": 0, "sha256": null,
+                "remote_url": "https://upload.wikimedia.org/wikipedia/commons/a/ab/Comb.jpg",
+                "kind": "photo", "caption": null, "creator": "B. Photographer",
+                "institution": null, "licence": "CC0 1.0",
+                "licence_url": "https://creativecommons.org/publicdomain/zero/1.0/",
+                "source_name": "Wikimedia Commons",
+                "source_url": "https://commons.wikimedia.org/wiki/File:Comb.jpg",
+                "changes": "unchanged", "also_shows": []
               }],
               "link": null
             },
@@ -46,6 +55,15 @@ final class InscriptionPhotosTests: XCTestCase {
         XCTAssertEqual(photo.credit, "Photo: A. Photographer, Nationalmuseet. CC BY-SA 4.0, resized.")
         XCTAssertEqual(photo.sourceURL.absoluteString, "https://samlinger.natmus.dk/do/asset/4148")
         XCTAssertEqual(photos.fileURL(for: photo)?.lastPathComponent, "dr-207-1.webp")
+    }
+
+    func testPictureOnWikimediaHasNoFile() throws {
+        let photos = try collection()
+        let all = photos.photos(for: "dr-207")
+        XCTAssertNil(all[0].remoteURL)
+        let remote = try XCTUnwrap(all.last)
+        XCTAssertNil(photos.fileURL(for: remote))
+        XCTAssertEqual(remote.remoteURL?.host, "upload.wikimedia.org")
     }
 
     func testLinkWhenThereIsNoOpenPhoto() throws {

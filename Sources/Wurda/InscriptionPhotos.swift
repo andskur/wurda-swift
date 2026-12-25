@@ -9,8 +9,12 @@ public struct InscriptionPhoto: Decodable, Sendable, Equatable {
         case copy
     }
 
-    /// File name inside the photo collection, for example `dr-207-1.webp`.
-    public let file: String
+    /// File name inside the photo collection, for example `dr-207-1.webp`,
+    /// or `nil` when the collection only points to `remoteURL`.
+    public let file: String?
+    /// Address on Wikimedia's servers of a picture that the collection does not
+    /// contain. Loading it needs a connection and shows Wikimedia the user's IP address.
+    public let remoteURL: URL?
     public let width: Int
     public let height: Int
     public let kind: Kind
@@ -29,6 +33,7 @@ public struct InscriptionPhoto: Decodable, Sendable, Equatable {
 
     private enum CodingKeys: String, CodingKey {
         case file, width, height, kind, caption, creator, institution, licence, changes
+        case remoteURL = "remote_url"
         case licenceURL = "licence_url"
         case sourceName = "source_name"
         case sourceURL = "source_url"
@@ -104,9 +109,10 @@ public struct InscriptionPhotos: Sendable {
         entries[id]?.link
     }
 
-    /// Location of the picture file, or `nil` when the index names a file outside the folder.
+    /// Location of the picture file. It is `nil` when the index names a file
+    /// outside the folder, or when the picture is only at `remoteURL`.
     public func fileURL(for photo: InscriptionPhoto) -> URL? {
-        guard !photo.file.contains("/"), !photo.file.hasPrefix(".") else { return nil }
-        return folder.appendingPathComponent(photo.file)
+        guard let file = photo.file, !file.contains("/"), !file.hasPrefix(".") else { return nil }
+        return folder.appendingPathComponent(file)
     }
 }
