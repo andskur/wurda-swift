@@ -233,6 +233,38 @@ struct EntryView: View {
                         }
                     }
 
+                    if let carvedOn = detail.carvedOn, carvedOn.count > 0 {
+                        Section("Carved on: \(carvedOn.count) \(carvedOn.count == 1 ? "inscription" : "inscriptions")") {
+                            Text(carvedOn.countNote)
+                                .font(.caption)
+                                .foregroundStyle(.secondary)
+                            if let carved = carvedOn.carvedSpellings, !carved.isEmpty {
+                                Text("Carved: " + carved.map { "\($0.spelling) (\($0.count))" }.joined(separator: ", "))
+                                    .font(.caption)
+                            }
+                            if let computed = carvedOn.computedSpelling {
+                                Text("Computed: \(computed.text) \(computed.runes)")
+                                    .font(.caption)
+                                    .foregroundStyle(.secondary)
+                            }
+                            ForEach(carvedOn.sample, id: \.inscriptionId) { item in
+                                HStack {
+                                    VStack(alignment: .leading, spacing: 2) {
+                                        Text(item.signum).font(.headline)
+                                        if let place = item.findPlace {
+                                            Text(place).font(.caption).foregroundStyle(.secondary)
+                                        }
+                                    }
+                                    Spacer()
+                                    Text(item.tokenRaw).font(.caption)
+                                }
+                            }
+                            Text("Based on the Scandinavian Runic-text Database, Uppsala University (ODbL), https://www.uu.se/institution/nordiska-sprak/forskning/projekt/samnordisk-runtextdatabas")
+                                .font(.caption2)
+                                .foregroundStyle(.secondary)
+                        }
+                    }
+
                     if let crossLinks = detail.crossLinks, !crossLinks.isEmpty {
                         Section("Linked Languages") {
                             ForEach(crossLinks, id: \.entryId) { link in
