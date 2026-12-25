@@ -719,7 +719,76 @@ final class WurdaTests: XCTestCase {
                 ]
               }
             }
-          ]
+          ],
+          "carved_on": {
+            "count": 45,
+            "count_note": "Count of linked inscriptions in the loaded corpus.",
+            "sample": [
+              {
+                "inscription_id": "g-1",
+                "signum": "G 1",
+                "find_place": "Sundre kyrka, Hoburgs ting, SE",
+                "country": "SE",
+                "dating": "M andra hälften av 1200-t",
+                "token_raw": "(s)(t)(a)(i)[n]"
+              },
+              {
+                "inscription_id": "g-102",
+                "signum": "G 102",
+                "find_place": "Lye kyrka, Garda ting, SE",
+                "country": "SE",
+                "dating": "M 1400-t",
+                "token_raw": "stain"
+              }
+            ],
+            "carved_spellings": [
+              {
+                "spelling": "stain",
+                "count": 34,
+                "origin": "carved"
+              },
+              {
+                "spelling": "stan",
+                "count": 3,
+                "origin": "carved"
+              },
+              {
+                "spelling": "sain",
+                "count": 2,
+                "origin": "carved"
+              },
+              {
+                "spelling": "stainin",
+                "count": 2,
+                "origin": "carved"
+              },
+              {
+                "spelling": "satain",
+                "count": 1,
+                "origin": "carved"
+              },
+              {
+                "spelling": "staen",
+                "count": 1,
+                "origin": "carved"
+              },
+              {
+                "spelling": "staina",
+                "count": 1,
+                "origin": "carved"
+              },
+              {
+                "spelling": "stin",
+                "count": 1,
+                "origin": "carved"
+              },
+              {
+                "spelling": "sþan",
+                "count": 1,
+                "origin": "carved"
+              }
+            ]
+          }
         }
         """#
         let regional = try JSONDecoder().decode(RegionalEvidence.self, from: Data(json.utf8))
@@ -730,6 +799,33 @@ final class WurdaTests: XCTestCase {
         XCTAssertEqual(word.senses.first?.glosses.first?.text, "stone")
         XCTAssertFalse(word.evidence.forms.isEmpty)
         XCTAssertTrue(word.evidence.forms.allSatisfy { !$0.places.isEmpty })
+        let carved = try XCTUnwrap(regional.carvedOn)
+        XCTAssertEqual(carved.count, 45)
+        XCTAssertEqual(carved.sample.map(\.signum), ["G 1", "G 102"])
+        XCTAssertEqual(carved.carvedSpellings?.first?.spelling, "stain")
+        XCTAssertEqual(carved.carvedSpellings?.first?.count, 34)
+    }
+
+    func testSeveralInscriptionsPacks() throws {
+        let (single, pgmcURL, nonURL, inscriptionsURL) = try Self.openDualPacks()
+        let several = try Wurda(
+            lexicons: [pgmcURL, nonURL],
+            inscriptions: [inscriptionsURL],
+            verify: .developmentOnly
+        )
+        XCTAssertEqual(try several.info(), try single.info())
+
+        let none: [URL] = []
+        XCTAssertNoThrow(try Wurda(lexicons: [pgmcURL], inscriptions: none))
+
+        // The same collection twice is an error, so both packs did reach the engine.
+        XCTAssertThrowsError(
+            try Wurda(
+                lexicons: [pgmcURL],
+                inscriptions: [inscriptionsURL, inscriptionsURL],
+                verify: .developmentOnly
+            )
+        )
     }
 
     func testWordsFromGotlandBesideOldNorse() throws {

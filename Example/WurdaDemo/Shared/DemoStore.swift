@@ -43,7 +43,7 @@ final class DemoStore: ObservableObject {
             do {
                 let instance = try Wurda(
                     lexicons: [pgmcURL, oldNorseURL] + Self.debugOldGutnishPackURLs(),
-                    inscriptions: inscriptionsURL,
+                    inscriptions: [inscriptionsURL].compactMap { $0 } + Self.debugInscriptionsPackURLs(),
                     verify: .developmentOnly
                 )
                 wurda = instance
@@ -80,6 +80,15 @@ final class DemoStore: ObservableObject {
             return []
         }
         return [URL(fileURLWithPath: path)]
+    }
+
+    /// More inscriptions packs, such as the Viking Age and medieval Gotland ones,
+    /// as paths separated by colons.
+    private static func debugInscriptionsPackURLs() -> [URL] {
+        let paths = ProcessInfo.processInfo.environment["WURDA_INSCRIPTIONS_PACKS"] ?? ""
+        return paths.split(separator: ":")
+            .map { URL(fileURLWithPath: String($0)) }
+            .filter { FileManager.default.fileExists(atPath: $0.path) }
     }
 
     private static func debugOldNorsePackURL() -> URL? {

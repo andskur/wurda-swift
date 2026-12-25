@@ -247,6 +247,9 @@ struct EntryView: View {
                                 }
                                 .buttonStyle(.plain)
                             }
+                            if let carved = regional.carvedOn {
+                                CarvedSpellingLines(carved: carved)
+                            }
                         }
                     }
 
@@ -601,6 +604,23 @@ struct NameView: View {
 }
 
 /// The forms of a word in medieval texts, with page and line of the edition.
+/// How often a word is carved in the loaded inscriptions, and in which spellings.
+private struct CarvedSpellingLines: View {
+    let carved: CarvedOnSummary
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 2) {
+            Text(carved.count == 1 ? "Carved on 1 inscription" : "Carved on \(carved.count) inscriptions")
+                .font(.subheadline)
+            if let spellings = carved.carvedSpellings, !spellings.isEmpty {
+                Text(spellings.map { "\($0.spelling) (\($0.count))" }.joined(separator: ", "))
+                    .font(.caption)
+                    .foregroundStyle(.secondary)
+            }
+        }
+    }
+}
+
 private struct TextFormLines: View {
     let evidence: TextEvidence
 
