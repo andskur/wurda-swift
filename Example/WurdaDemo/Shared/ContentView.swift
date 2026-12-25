@@ -233,6 +233,32 @@ struct EntryView: View {
                         }
                     }
 
+                    ForEach(detail.regional ?? [], id: \.language) { regional in
+                        Section("\(regional.placeLabel) (\(regional.languageName))") {
+                            ForEach(regional.words, id: \.entry.id) { word in
+                                Button {
+                                    entryId = word.entry.id
+                                } label: {
+                                    VStack(alignment: .leading, spacing: 4) {
+                                        Text("\(word.entry.lemma): \(word.entry.glossPreview)")
+                                            .font(.headline)
+                                        TextFormLines(evidence: word.evidence)
+                                    }
+                                }
+                                .buttonStyle(.plain)
+                            }
+                            if let carved = regional.carvedOn {
+                                CarvedSpellingLines(carved: carved)
+                            }
+                        }
+                    }
+
+                    if let evidence = detail.textEvidence {
+                        Section("Forms in the texts") {
+                            TextFormLines(evidence: evidence)
+                        }
+                    }
+
                     if let carvedOn = detail.carvedOn, carvedOn.count > 0 {
                         let periodSuffix: String = {
                             guard carvedOn.vikingAgeCount != nil || carvedOn.medievalCount != nil else { return "" }
@@ -294,7 +320,7 @@ struct EntryView: View {
                         }
                     }
 
-                    if let paradigm, !paradigm.rows.isEmpty {
+                    if detail.textEvidence == nil, let paradigm, !paradigm.rows.isEmpty {
                         Section("Forms (\(paradigm.label.kind.rawValue))") {
                             ForEach(paradigm.rows, id: \.slot) { row in
                                 VStack(alignment: .leading, spacing: 2) {
@@ -324,7 +350,7 @@ struct EntryView: View {
                                 }
                             }
                         }
-                    } else if let reason = paradigm?.noTableReason ?? detail.noTableReason {
+                    } else if detail.textEvidence == nil, let reason = paradigm?.noTableReason ?? detail.noTableReason {
                         Section("Forms") {
                             Text("No inflection table: \(reason)")
                                 .font(.caption)
@@ -626,5 +652,41 @@ struct NameView: View {
             result = nil
             errorMessage = error.localizedDescription
         }
+    }
+}
+
+/// The forms of a word in medieval texts, with page and line of the edition.
+/// How often a word is carved in the loaded inscriptions, and in which spellings.
+private struct CarvedSpellingLines: View {
+    let carved: CarvedOnSummary
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 2) {
+            Text(carved.count == 1 ? "Carved on 1 inscription" : "Carved on \(carved.count) inscriptions")
+                .font(.subheadline)
+            if let spellings = carved.carvedSpellings, !spellings.isEmpty {
+                Text(spellings.map { "\($0.spelling) (\($0.count))" }.joined(separator: ", "))
+                    .font(.caption)
+                    .foregroundStyle(.secondary)
+            }
+        }
+    }
+}
+
+private struct TextFormLines: View {
+    let evidence: TextEvidence
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 2) {
+            ForEach(Array(evidence.forms.enumerated()), id: \.offset) { _, form in
+                Text("\(form.form), \(name(of: form.text)) \(form.places.joined(separator: ", "))")
+                    .font(.caption)
+                    .foregroundStyle(.secondary)
+            }
+        }
+    }
+
+    private func name(of textId: String) -> String {
+        evidence.texts.first(where: { $0.id == textId })?.name ?? textId
     }
 }

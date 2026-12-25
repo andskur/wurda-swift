@@ -635,6 +635,242 @@ final class WurdaTests: XCTestCase {
         )
     }
 
+    func testDecodesWordsFromGotland() throws {
+        // Real output of `wurda --lang non entry non/steinn-1 --json`.
+        let json = #"""
+        {
+          "language": "gmq-ogt",
+          "language_name": "Old Gutnish",
+          "place_label": "On Gotland",
+          "words": [
+            {
+              "entry": {
+                "id": "gmq-ogt/stain-1",
+                "language": "gmq-ogt",
+                "lemma": "stain",
+                "pos": "noun",
+                "gender": "masc",
+                "class": null,
+                "gloss_preview": "stone",
+                "label": {
+                  "kind": "attested",
+                  "inscriptions": [],
+                  "checked_against": null,
+                  "dictionary_sources": [
+                    "Pipping (1905-1907)"
+                  ]
+                }
+              },
+              "senses": [
+                {
+                  "id": "s1",
+                  "glosses": [
+                    {
+                      "lang": "en",
+                      "text": "stone",
+                      "source": {
+                        "kind": "work",
+                        "work": "pipping-1905",
+                        "locator": "p. 74"
+                      },
+                      "review": {
+                        "status": "imported",
+                        "by": null,
+                        "date": null
+                      }
+                    },
+                    {
+                      "lang": "sv",
+                      "text": "sten",
+                      "source": {
+                        "kind": "work",
+                        "work": "pipping-1905",
+                        "locator": "p. 74"
+                      },
+                      "review": {
+                        "status": "imported",
+                        "by": null,
+                        "date": null
+                      }
+                    }
+                  ],
+                  "tags": []
+                }
+              ],
+              "reason": "Wiktionary gives the two words as a pair: ei as ai (Noreen 1904, § 124)",
+              "evidence": {
+                "language_name": "Old Gutnish",
+                "headword_attested": false,
+                "uncertain": false,
+                "grammar": "m.",
+                "forms": [
+                  {
+                    "form": "staini",
+                    "slot": "Case=Dat|Number=Sing",
+                    "text": "guta-lag",
+                    "places": [
+                      "23:19"
+                    ],
+                    "count": 1
+                  },
+                  {
+                    "form": "[scur]stainum",
+                    "slot": "Case=Dat|Number=Plur",
+                    "text": "guta-lag",
+                    "places": [
+                      "56:7"
+                    ],
+                    "count": 1
+                  }
+                ],
+                "texts": [
+                  {
+                    "id": "guta-lag",
+                    "name": "Guta lag",
+                    "description": "The law of Gotland, main text: manuscript Holm. B 64 in the National Library of Sweden, Stockholm (Pipping's codex A)",
+                    "source": "Hugo Pipping, Guta lag och Guta saga jämte ordbok (Copenhagen, 1905-1907)"
+                  }
+                ]
+              }
+            }
+          ],
+          "carved_on": {
+            "count": 45,
+            "count_note": "Count of linked inscriptions in the loaded corpus.",
+            "sample": [
+              {
+                "inscription_id": "g-1",
+                "signum": "G 1",
+                "find_place": "Sundre kyrka, Hoburgs ting, SE",
+                "country": "SE",
+                "dating": "M andra hälften av 1200-t",
+                "token_raw": "(s)(t)(a)(i)[n]"
+              },
+              {
+                "inscription_id": "g-102",
+                "signum": "G 102",
+                "find_place": "Lye kyrka, Garda ting, SE",
+                "country": "SE",
+                "dating": "M 1400-t",
+                "token_raw": "stain"
+              }
+            ],
+            "carved_spellings": [
+              {
+                "spelling": "stain",
+                "count": 34,
+                "origin": "carved"
+              },
+              {
+                "spelling": "stan",
+                "count": 3,
+                "origin": "carved"
+              },
+              {
+                "spelling": "sain",
+                "count": 2,
+                "origin": "carved"
+              },
+              {
+                "spelling": "stainin",
+                "count": 2,
+                "origin": "carved"
+              },
+              {
+                "spelling": "satain",
+                "count": 1,
+                "origin": "carved"
+              },
+              {
+                "spelling": "staen",
+                "count": 1,
+                "origin": "carved"
+              },
+              {
+                "spelling": "staina",
+                "count": 1,
+                "origin": "carved"
+              },
+              {
+                "spelling": "stin",
+                "count": 1,
+                "origin": "carved"
+              },
+              {
+                "spelling": "sþan",
+                "count": 1,
+                "origin": "carved"
+              }
+            ]
+          }
+        }
+        """#
+        let regional = try JSONDecoder().decode(RegionalEvidence.self, from: Data(json.utf8))
+        XCTAssertEqual(regional.language, "gmq-ogt")
+        XCTAssertEqual(regional.placeLabel, "On Gotland")
+        let word = try XCTUnwrap(regional.words.first)
+        XCTAssertEqual(word.entry.id, "gmq-ogt/stain-1")
+        XCTAssertEqual(word.senses.first?.glosses.first?.text, "stone")
+        XCTAssertFalse(word.evidence.forms.isEmpty)
+        XCTAssertTrue(word.evidence.forms.allSatisfy { !$0.places.isEmpty })
+        let carved = try XCTUnwrap(regional.carvedOn)
+        XCTAssertEqual(carved.count, 45)
+        XCTAssertEqual(carved.sample.map(\.signum), ["G 1", "G 102"])
+        XCTAssertEqual(carved.carvedSpellings?.first?.spelling, "stain")
+        XCTAssertEqual(carved.carvedSpellings?.first?.count, 34)
+    }
+
+    func testSeveralInscriptionsPacks() throws {
+        let (single, pgmcURL, nonURL, inscriptionsURL) = try Self.openDualPacks()
+        let several = try Wurda(
+            lexicons: [pgmcURL, nonURL],
+            inscriptions: [inscriptionsURL],
+            verify: .developmentOnly
+        )
+        XCTAssertEqual(try several.info(), try single.info())
+
+        let none: [URL] = []
+        XCTAssertNoThrow(try Wurda(lexicons: [pgmcURL], inscriptions: none))
+
+        // The same collection twice is an error, so both packs did reach the engine.
+        XCTAssertThrowsError(
+            try Wurda(
+                lexicons: [pgmcURL],
+                inscriptions: [inscriptionsURL, inscriptionsURL],
+                verify: .developmentOnly
+            )
+        )
+    }
+
+    func testWordsFromGotlandBesideOldNorse() throws {
+        guard let path = ProcessInfo.processInfo.environment["WURDA_OLD_GUTNISH_PACK"], !path.isEmpty else {
+            throw XCTSkip("Set WURDA_OLD_GUTNISH_PACK to test the words from Gotland.")
+        }
+        let (_, pgmcURL, nonURL, inscriptionsURL) = try Self.openDualPacks()
+        let wurda = try Wurda(
+            lexicons: [pgmcURL, nonURL, URL(fileURLWithPath: path)],
+            inscriptions: inscriptionsURL,
+            verify: .developmentOnly
+        )
+
+        guard case .found(let lamb) = try wurda.entry(EntryRequest(idOrLemma: "non/lamb-1")) else {
+            return XCTFail("Expected .found for non/lamb-1")
+        }
+        let word = try XCTUnwrap(lamb.regional?.first?.words.first)
+        XCTAssertEqual(word.entry.id, "gmq-ogt/lamb-1")
+        XCTAssertEqual(word.senses.first?.glosses.first?.text, "sheep")
+
+        guard case .found(let kexi) = try wurda.entry(EntryRequest(idOrLemma: "gmq-ogt/kexi-1")) else {
+            return XCTFail("Expected .found for gmq-ogt/kexi-1")
+        }
+        XCTAssertEqual(kexi.textEvidence?.forms.first?.places, ["56:2"])
+
+        guard case .found(let wulfaz) = try wurda.entry(EntryRequest(idOrLemma: "gem-pro/wulfaz-1")) else {
+            return XCTFail("Expected .found for gem-pro/wulfaz-1")
+        }
+        XCTAssertNil(wulfaz.regional)
+    }
+
     func testDualPackConcurrentCalls() async throws {
         let (wurda, _, _, _) = try Self.openDualPacks()
         try await withThrowingTaskGroup(of: Bool.self) { group in

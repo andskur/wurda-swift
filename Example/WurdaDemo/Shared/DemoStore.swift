@@ -46,8 +46,8 @@ final class DemoStore: ObservableObject {
                 if let vikingURL = Self.debugVikingAgePackURL() { insURLs.append(vikingURL) }
                 if let medievalURL = Self.debugMedievalPackURL() { insURLs.append(medievalURL) }
                 let instance = try Wurda(
-                    lexicons: [pgmcURL, oldNorseURL],
-                    inscriptions: insURLs,
+                    lexicons: [pgmcURL, oldNorseURL] + Self.debugOldGutnishPackURLs(),
+                    inscriptions: insURLs + Self.debugInscriptionsPackURLs(),
                     verify: .developmentOnly
                 )
                 wurda = instance
@@ -77,6 +77,24 @@ final class DemoStore: ObservableObject {
     }
 
     #if DEBUG
+    /// The optional words from Gotland, shown beside Old Norse.
+    private static func debugOldGutnishPackURLs() -> [URL] {
+        guard let path = ProcessInfo.processInfo.environment["WURDA_OLD_GUTNISH_PACK"],
+              FileManager.default.fileExists(atPath: path) else {
+            return []
+        }
+        return [URL(fileURLWithPath: path)]
+    }
+
+    /// More inscriptions packs, such as the Viking Age and medieval Gotland ones,
+    /// as paths separated by colons.
+    private static func debugInscriptionsPackURLs() -> [URL] {
+        let paths = ProcessInfo.processInfo.environment["WURDA_INSCRIPTIONS_PACKS"] ?? ""
+        return paths.split(separator: ":")
+            .map { URL(fileURLWithPath: String($0)) }
+            .filter { FileManager.default.fileExists(atPath: $0.path) }
+    }
+
     private static func debugOldNorsePackURL() -> URL? {
         if let envPath = ProcessInfo.processInfo.environment["WURDA_OLD_NORSE_PACK"],
            !envPath.isEmpty,

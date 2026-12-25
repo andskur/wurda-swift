@@ -71,7 +71,10 @@ public final class Wurda: Sendable {
         try self.init(lexicons: [lexicon], inscriptions: inscriptions, verify: verify)
     }
 
-    /// Opens a `Wurda` instance from one or more lexicon pack URLs and multiple inscriptions pack URLs.
+    /// Opens a `Wurda` instance from one or more lexicon packs (one per language) and
+    /// multiple inscriptions pack URLs.
+    ///
+    /// Signatures are checked for every pack as in the initializers above.
     public convenience init(
         lexicons: [URL],
         inscriptions: [URL],
