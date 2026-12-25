@@ -267,6 +267,18 @@ struct EntryView: View {
                                         Spacer()
                                         Text(row.forms.map(\.form).joined(separator: ", "))
                                     }
+                                    if detail.language == "non" {
+                                        let pairing = catalog.language("non")?.defaultVariant?.pairingId ?? "non.younger-futhark.long-branch"
+                                        let runicForms = row.forms.compactMap { form -> String? in
+                                            let input = form.runicText ?? form.form
+                                            return try? wurda.write(WriteRequest(textOrId: input, pairing: pairing)).text
+                                        }
+                                        if !runicForms.isEmpty {
+                                            Text(runicForms.joined(separator: ", "))
+                                                .font(.caption)
+                                                .foregroundStyle(.secondary)
+                                        }
+                                    }
                                     let origins = Set(row.forms.map(\.origin)).sorted().joined(separator: ", ")
                                     if !origins.isEmpty {
                                         Text("Origin: \(origins)")
