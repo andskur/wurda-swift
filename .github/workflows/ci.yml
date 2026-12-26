@@ -14,7 +14,7 @@ permissions:
   contents: read
 
 env:
-  WURDA_REF: "48ac82d5ab4ceda39b347a4b4a54ebf010b76762" # OLD-FRISIAN-STAGE-DEP
+  WURDA_REF: "82a6699ae585a36b19e2785fc19758a4947809ef" # OLD-FRISIAN-STAGE-DEP
 
 jobs:
   checks:
@@ -43,7 +43,7 @@ jobs:
 
       - name: Check generated Models.swift, schemas, and wurda_ffi.swift
         run: |
-          # OLD-FRISIAN-STAGE-DEP: compare against pinned wurda old-frisian commit
+          # OLD-FRISIAN-STAGE-DEP: compare against the pinned wurda commit
           raw_base="https://raw.githubusercontent.com/andskur/wurda/${WURDA_REF}"
           curl --fail --location --silent --show-error \
             "${raw_base}/schemas/cli/envelope.schema.json" \
@@ -118,7 +118,7 @@ jobs:
         run: |
           ./swift/scripts/build-xcframework.sh "${GITHUB_WORKSPACE}/.wurda-src/target-swift/xcframework"
           zip_bytes=$(stat -f%z "${GITHUB_WORKSPACE}/.wurda-src/target-swift/xcframework/WurdaFFI.xcframework.zip")
-          gate_bytes=17350000
+          gate_bytes=10500000
           echo "WurdaFFI.xcframework.zip: ${zip_bytes} B (gate <= ${gate_bytes} B)"
           test "${zip_bytes}" -le "${gate_bytes}"
           rm -rf "${GITHUB_WORKSPACE}/LocalXCFramework/WurdaFFI.xcframework"
@@ -134,11 +134,14 @@ jobs:
           cargo build --locked --release --features authoring --bin wurda
           node wasm/tests/build-fixture.mjs target/release/wurda /tmp/wurda-ci/fixture.wpk
           echo "WURDA_VECTORS_DIR=${GITHUB_WORKSPACE}/.wurda-src/tests/vectors" >> "$GITHUB_ENV"
+          node wasm/tests/build-gothic-fixture.mjs target/release/wurda /tmp/wurda-ci/fixture-got.wpk
           echo "WURDA_FIXTURE_PACK=/tmp/wurda-ci/fixture.wpk" >> "$GITHUB_ENV"
+          echo "WURDA_GOTHIC_FIXTURE_PACK=/tmp/wurda-ci/fixture-got.wpk" >> "$GITHUB_ENV"
 
       - name: Build and test Swift package (real packs and conformance vectors)
         env:
           CI: "true"
+          WURDA_REQUIRE_ALL_PACKS: "1"
         run: |
           swift build --disable-keychain
           swift test --disable-keychain

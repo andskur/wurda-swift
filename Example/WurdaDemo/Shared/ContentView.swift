@@ -180,12 +180,18 @@ struct EntryView: View {
                         Text(summaryLine(for: detail))
                             .font(.caption)
                             .foregroundStyle(.secondary)
-                        if let spellings = detail.spellings, !spellings.isEmpty {
-                            Text("Also spelled: \(spellings.joined(separator: ", "))")
-                                .font(.caption)
-                        }
                         if let sources = detail.label.dictionarySources, !sources.isEmpty {
                             Text("Dictionary sources: \(sources.joined(separator: ", "))")
+                                .font(.caption)
+                                .foregroundStyle(.secondary)
+                        }
+                        if let spellings = detail.otherSpellings, !spellings.isEmpty {
+                            Text("Also spelled: \(spellings.joined(separator: ", "))")
+                                .font(.caption)
+                                .foregroundStyle(.secondary)
+                        }
+                        if let place = detail.inText, let verse = place.verses.first {
+                            Text("In the \(place.text): \(verse)")
                                 .font(.caption)
                                 .foregroundStyle(.secondary)
                         }
@@ -226,7 +232,7 @@ struct EntryView: View {
                     Section("Senses") {
                         ForEach(Array(detail.senses.enumerated()), id: \.element.id) { index, sense in
                             VStack(alignment: .leading, spacing: 3) {
-                                Text("\(index + 1). " + sense.glosses.map(glossText).joined(separator: "; "))
+                                Text("\(index + 1). " + sense.glosses.map(\.text).joined(separator: "; "))
                                 let provenance = senseProvenance(for: sense)
                                 if !provenance.isEmpty {
                                     Text(provenance)
@@ -234,6 +240,68 @@ struct EntryView: View {
                                         .foregroundStyle(.secondary)
                                 }
                             }
+                        }
+                    }
+
+                    ForEach(detail.regional ?? [], id: \.language) { regional in
+                        Section("\(regional.placeLabel) (\(regional.languageName))") {
+                            ForEach(regional.words, id: \.entry.id) { word in
+                                Button {
+                                    entryId = word.entry.id
+                                } label: {
+                                    VStack(alignment: .leading, spacing: 4) {
+                                        Text("\(word.entry.lemma): \(word.entry.glossPreview)")
+                                            .font(.headline)
+                                        TextFormLines(evidence: word.evidence)
+                                    }
+                                }
+                                .buttonStyle(.plain)
+                            }
+                            if let carved = regional.carvedOn {
+                                CarvedSpellingLines(carved: carved)
+                            }
+                        }
+                    }
+
+                    if let evidence = detail.textEvidence {
+                        Section("Forms in the texts") {
+                            TextFormLines(evidence: evidence)
+                        }
+                    }
+
+                    if let carvedOn = detail.carvedOn, carvedOn.count > 0 {
+                        let periodSuffix: String = {
+                            guard carvedOn.vikingAgeCount != nil || carvedOn.medievalCount != nil else { return "" }
+                            return " (Viking Age: \(carvedOn.vikingAgeCount ?? 0), Middle Ages: \(carvedOn.medievalCount ?? 0))"
+                        }()
+                        Section("Carved on: \(carvedOn.count) \(carvedOn.count == 1 ? "inscription" : "inscriptions")\(periodSuffix)") {
+                            Text(carvedOn.countNote)
+                                .font(.caption)
+                                .foregroundStyle(.secondary)
+                            if let carved = carvedOn.carvedSpellings, !carved.isEmpty {
+                                Text("Carved: " + carved.map { "\($0.spelling) (\($0.count))" }.joined(separator: ", "))
+                                    .font(.caption)
+                            }
+                            if let computed = carvedOn.computedSpelling {
+                                Text("Computed: \(computed.text) \(computed.runes)")
+                                    .font(.caption)
+                                    .foregroundStyle(.secondary)
+                            }
+                            ForEach(carvedOn.sample, id: \.inscriptionId) { item in
+                                HStack {
+                                    VStack(alignment: .leading, spacing: 2) {
+                                        Text(item.signum).font(.headline)
+                                        if let place = item.findPlace {
+                                            Text(place).font(.caption).foregroundStyle(.secondary)
+                                        }
+                                    }
+                                    Spacer()
+                                    Text(item.tokenRaw).font(.caption)
+                                }
+                            }
+                            Text("Based on the Scandinavian Runic-text Database, Uppsala University (ODbL), https://www.uu.se/institution/nordiska-sprak/forskning/projekt/samnordisk-runtextdatabas")
+                                .font(.caption2)
+                                .foregroundStyle(.secondary)
                         }
                     }
 
@@ -262,14 +330,33 @@ struct EntryView: View {
                         }
                     }
 
-                    if let paradigm, !paradigm.rows.isEmpty {
-                        Section("Forms (\(paradigm.label.kind.rawValue))") {
+                    if detail.textEvidence == nil, let paradigm, !paradigm.rows.isEmpty {
+                        Section(paradigm.text == nil ? "Forms (\(paradigm.label.kind.rawValue))" : "Forms") {
                             ForEach(paradigm.rows, id: \.slot) { row in
                                 VStack(alignment: .leading, spacing: 2) {
                                     HStack {
                                         Text(row.slot).font(.caption).foregroundStyle(.secondary)
                                         Spacer()
                                         Text(row.forms.map(\.form).joined(separator: ", "))
+                                    }
+                                    ForEach(row.forms.filter { $0.label.kind == .attested }, id: \.form) { form in
+                                        if let place = form.inText, let verse = place.verses.first {
+                                            Text("\(form.form): attested, \(verse)")
+                                                .font(.caption2)
+                                                .foregroundStyle(.secondary)
+                                        }
+                                    }
+                                    if detail.language == "non" {
+                                        let pairing = catalog.language("non")?.defaultVariant?.pairingId ?? "non.younger-futhark.long-branch"
+                                        let runicForms = row.forms.compactMap { form -> String? in
+                                            let input = form.runicText ?? form.form
+                                            return try? wurda.write(WriteRequest(textOrId: input, pairing: pairing)).text
+                                        }
+                                        if !runicForms.isEmpty {
+                                            Text(runicForms.joined(separator: ", "))
+                                                .font(.caption)
+                                                .foregroundStyle(.secondary)
+                                        }
                                     }
                                     let origins = Set(row.forms.map(\.origin)).sorted().joined(separator: ", ")
                                     if !origins.isEmpty {
@@ -280,7 +367,7 @@ struct EntryView: View {
                                 }
                             }
                         }
-                    } else if let reason = paradigm?.noTableReason ?? detail.noTableReason {
+                    } else if detail.textEvidence == nil, let reason = paradigm?.noTableReason ?? detail.noTableReason {
                         Section("Forms") {
                             Text("No inflection table: \(reason)")
                                 .font(.caption)
@@ -300,13 +387,6 @@ struct EntryView: View {
         if let gender = detail.gender { parts.append(gender) }
         if let wordClass = detail.`class` { parts.append(wordClass) }
         return parts.joined(separator: ", ")
-    }
-
-    /// Names the language of a meaning that is not in English, such as "German: schwert".
-    private func glossText(_ gloss: GlossItem) -> String {
-        if gloss.lang == "en" { return gloss.text }
-        let name = Locale(identifier: "en").localizedString(forLanguageCode: gloss.lang) ?? gloss.lang
-        return "\(name): \(gloss.text)"
     }
 
     private func senseProvenance(for sense: SenseItem) -> String {
@@ -367,13 +447,6 @@ struct RunesView: View {
         _selectedPairing = State(initialValue: firstPairing)
     }
 
-    /// Example input per language. It changes with the language until the user types something else.
-    private static let examples: [String: (word: String, runes: String)] = [
-        "gem-pro": (word: "wulfaz", runes: "ᚹᚢᛚᚠᚨᛉ"),
-        "non": (word: "non/konungr-1", runes: "ᚴᚢᚾᚢᚴᛦ"),
-        "ofs": (word: "kening", runes: "ᚳᛖᚾᛁᛝ"),
-    ]
-
     private var currentVariants: [RuneVariantInfo] {
         catalog.language(selectedLanguage)?.variants ?? []
     }
@@ -396,6 +469,10 @@ struct RunesView: View {
                     }
                     if let note = catalog.variant(pairingId: selectedPairing)?.fontNote {
                         Text(note)
+                            .font(.caption)
+                            .foregroundStyle(.secondary)
+                    } else if selectedPairing == "non.medieval-runes" {
+                        Text("Medieval (dotted) runes were used c. 1100 to 1500. Inscriptions vary by region.")
                             .font(.caption)
                             .foregroundStyle(.secondary)
                     }
@@ -466,10 +543,17 @@ struct RunesView: View {
                 if let first = catalog.language(newLang)?.defaultVariant {
                     selectedPairing = first.pairingId
                 }
-                if let example = Self.examples[newLang],
-                   Self.examples.values.contains(where: { $0.word == wordInput }) {
-                    wordInput = example.word
-                    runesInput = example.runes
+                // Swap the example word, unless the person typed their own.
+                let examples = [
+                    "gem-pro": ("wulfaz", "ᚹᚢᛚᚠᚨᛉ"),
+                    "non": ("non/konungr-1", "ᚴᚢᚾᚢᚴᛦ"),
+                    "got": ("got/wulfs-1", "𐍅𐌿𐌻𐍆𐍃"),
+                    "ang": ("ang/cyning-1", "ᚳᚣᚾᛁᛝ"),
+                    "ofs": ("ofs/kening-1", "ᚳᛖᚾᛁᛝ"),
+                ]
+                if let example = examples[newLang],
+                   examples.values.contains(where: { $0.0 == wordInput }) {
+                    (wordInput, runesInput) = example
                 }
                 runWrite()
             }
@@ -590,5 +674,41 @@ struct NameView: View {
             result = nil
             errorMessage = error.localizedDescription
         }
+    }
+}
+
+/// How often a word is carved in the loaded inscriptions, and in which spellings.
+private struct CarvedSpellingLines: View {
+    let carved: CarvedOnSummary
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 2) {
+            Text(carved.count == 1 ? "Carved on 1 inscription" : "Carved on \(carved.count) inscriptions")
+                .font(.subheadline)
+            if let spellings = carved.carvedSpellings, !spellings.isEmpty {
+                Text(spellings.map { "\($0.spelling) (\($0.count))" }.joined(separator: ", "))
+                    .font(.caption)
+                    .foregroundStyle(.secondary)
+            }
+        }
+    }
+}
+
+/// The forms of a word in medieval texts, with page and line of the edition.
+private struct TextFormLines: View {
+    let evidence: TextEvidence
+
+    var body: some View {
+        VStack(alignment: .leading, spacing: 2) {
+            ForEach(Array(evidence.forms.enumerated()), id: \.offset) { _, form in
+                Text("\(form.form), \(name(of: form.text)) \(form.places.joined(separator: ", "))")
+                    .font(.caption)
+                    .foregroundStyle(.secondary)
+            }
+        }
+    }
+
+    private func name(of textId: String) -> String {
+        evidence.texts.first(where: { $0.id == textId })?.name ?? textId
     }
 }

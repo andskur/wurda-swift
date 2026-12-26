@@ -17,7 +17,7 @@ final class WurdaDemoTests: XCTestCase {
         )
         #if DEBUG
         let oldNorseURL = Bundle.main.url(
-            forResource: "wurda-lexicon-non-2026.12.24-1",
+            forResource: "wurda-lexicon-non-2026.12.25-4",
             withExtension: "wpk"
         )
         #else
@@ -34,8 +34,8 @@ final class WurdaDemoTests: XCTestCase {
     func testBundledSearchWriteAndForms() throws {
         let wurda = try openBundledWurda()
         let info = try wurda.info()
-        // Confirms Xcode linked the old-frisian XCFramework rather than an older release.
-        XCTAssertEqual(info.alphabetRulePackVersion, "2026.12.10")
+        // Confirms Xcode linked the pinned XCFramework rather than an older release.
+        XCTAssertEqual(info.alphabetRulePackVersion, "2026.12.12")
 
         let hits = try wurda.search(SearchRequest(query: "wolf", language: "gem-pro", mode: .auto, limit: 3, typos: true))
         XCTAssertEqual(hits.hits.count, 3)
@@ -56,13 +56,14 @@ final class WurdaDemoTests: XCTestCase {
         XCTAssertEqual(name.label, .attested)
     }
 
-    func testCatalogListsBothLanguagesAndVariants() throws {
+    func testCatalogListsLanguagesAndVariants() throws {
         let wurda = try openBundledWurda()
         let catalog = try wurda.catalog()
-        XCTAssertEqual(catalog.languages.map(\.code), ["gem-pro", "non", "ang", "ofs"])
+        XCTAssertEqual(Set(catalog.languages.map(\.code)), ["gem-pro", "non", "got", "ang", "ofs"])
 
         let oldNorse = try XCTUnwrap(catalog.language("non"))
-        XCTAssertEqual(oldNorse.variants.count, 3)
+        XCTAssertEqual(oldNorse.defaultVariant?.pairingId, "non.younger-futhark.long-branch")
+        XCTAssertEqual(oldNorse.variants.count, 4)
         let staveless = try XCTUnwrap(catalog.variant(pairingId: "non.younger-futhark.staveless"))
         XCTAssertTrue(staveless.requiresSpecialFont)
         XCTAssertTrue(staveless.fontNote?.contains("BabelStone Runic Staveless") == true)
@@ -107,7 +108,7 @@ final class WurdaDemoTests: XCTestCase {
         XCTAssertTrue(bera.rows.contains(where: { $0.slot.contains("Voice=Mid") && $0.forms.contains(where: { $0.form == "berask" }) }))
 
         let konungr = try wurda.write(WriteRequest(textOrId: "non/konungr-1"))
-        XCTAssertEqual(konungr.variants?.count, 3)
+        XCTAssertEqual(konungr.variants?.count, 4)
     }
     #endif
 

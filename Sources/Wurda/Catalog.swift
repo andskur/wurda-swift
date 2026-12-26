@@ -1,6 +1,6 @@
 import Foundation
 
-/// A runic writing variant derived from the engine's pairings, scripts, and orthography profiles.
+/// A writing variant (runes or the Gothic alphabet) derived from the engine's pairings, scripts, and orthography profiles.
 public struct RuneVariantInfo: Sendable, Equatable, Identifiable {
     public let pairingId: String
     public let scriptId: String
@@ -43,7 +43,7 @@ public struct LanguageInfo: Sendable, Equatable, Identifiable {
 
     public var id: String { code }
 
-    /// The engine's first pairing variant for this language, if any.
+    /// The variant that the engine writes this language in by default, if any.
     public var defaultVariant: RuneVariantInfo? { variants.first }
 
     public init(
@@ -145,12 +145,21 @@ extension Wurda {
             }
         }
 
+        // The engine lists pairings by id. A language's own writing comes before spellings that are
+        // only a convention, such as the Gothic alphabet before Gothic in runes, and the medieval
+        // runes come after the older Younger Futhark.
+        func rank(_ variant: RuneVariantInfo) -> Int {
+            if variant.basis.kind == "convention" { return 2 }
+            return variant.scriptId == "medieval-runes" ? 1 : 0
+        }
         let languages = languageOrder.map { code in
-            LanguageInfo(
+            let variants = variantsByLanguage[code] ?? []
+            let ordered = (0...2).flatMap { place in variants.filter { rank($0) == place } }
+            return LanguageInfo(
                 code: code,
                 name: names[code] ?? code,
                 hasLoadedPack: loadedLanguageCodes.contains(code),
-                variants: variantsByLanguage[code] ?? []
+                variants: ordered
             )
         }
 
