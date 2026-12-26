@@ -7,22 +7,49 @@ final class WurdaTests: XCTestCase {
         let description: String
     }
 
+    private struct PackManifestEntry: Decodable {
+        let repo: String
+        let tag: String?
+        let file: String
+        let sig: String
+    }
+
+    private static var repoRoot: URL {
+        URL(fileURLWithPath: #filePath)
+            .deletingLastPathComponent()
+            .deletingLastPathComponent()
+            .deletingLastPathComponent()
+    }
+
+    private static let packManifest: [String: PackManifestEntry] = {
+        let url = repoRoot.appendingPathComponent("packs.json")
+        guard let data = try? Data(contentsOf: url),
+              let decoded = try? JSONDecoder().decode([String: PackManifestEntry].self, from: data) else {
+            fatalError("Could not read packs.json at \(url.path)")
+        }
+        return decoded
+    }()
+
+    private static func packEntry(_ key: String) -> PackManifestEntry {
+        guard let entry = packManifest[key] else {
+            fatalError("Missing pack key '\(key)' in packs.json")
+        }
+        return entry
+    }
+
     private static func packsDirectory() throws -> URL {
         let env = ProcessInfo.processInfo.environment
+        let requireAll = env["WURDA_REQUIRE_ALL_PACKS"] == "1"
         let isCI = env["CI"] == "true"
         let url: URL
         if let customPath = env["WURDA_PACKS_DIR"], !customPath.isEmpty {
             url = URL(fileURLWithPath: customPath, isDirectory: true)
         } else {
-            let repoRoot = URL(fileURLWithPath: #filePath)
-                .deletingLastPathComponent()
-                .deletingLastPathComponent()
-                .deletingLastPathComponent()
             url = repoRoot.appendingPathComponent("Packs", isDirectory: true)
         }
         guard FileManager.default.fileExists(atPath: url.path) else {
-            let msg = "Signed packs not found at \(url.path). Run scripts/fetch-packs.sh first."
-            if isCI {
+            let msg = "Packs directory not found at \(url.path). Run scripts/fetch-packs.sh first."
+            if isCI || requireAll {
                 XCTFail(msg)
                 throw MissingPacksError(description: msg)
             }
@@ -31,10 +58,47 @@ final class WurdaTests: XCTestCase {
         return url
     }
 
-    private static func openRealPacks() throws -> Wurda {
+    private static func packURL(_ key: String, envOverride: String? = nil) throws -> URL {
+        let env = ProcessInfo.processInfo.environment
+        let entry = packEntry(key)
+        let requireAll = env["WURDA_REQUIRE_ALL_PACKS"] == "1"
+        let isCI = env["CI"] == "true"
+        let mustExist = requireAll || (isCI && entry.tag != nil)
+
+        let url: URL
+        if let envName = envOverride, let custom = env[envName], !custom.isEmpty {
+            url = URL(fileURLWithPath: custom)
+        } else {
+            let dir = try packsDirectory()
+            url = dir.appendingPathComponent(entry.file)
+        }
+
+        guard FileManager.default.fileExists(atPath: url.path) else {
+            let msg = "Required pack '\(key)' (\(entry.file)) not found at \(url.path)."
+            if mustExist {
+                XCTFail(msg)
+                throw MissingPacksError(description: msg)
+            }
+            throw XCTSkip(msg)
+        }
+        return url
+    }
+
+    private static func packSigURL(_ key: String) throws -> URL {
         let dir = try packsDirectory()
-        let lexiconURL = dir.appendingPathComponent("wurda-lexicon-gem-pro-2026.10.01-3.wpk")
-        let inscriptionsURL = dir.appendingPathComponent("wurda-inscriptions-2026.12.20-1.wpk")
+        let entry = packEntry(key)
+        let url = dir.appendingPathComponent(entry.sig)
+        guard FileManager.default.fileExists(atPath: url.path) else {
+            let msg = "Signature file '\(entry.sig)' not found at \(url.path)."
+            XCTFail(msg)
+            throw MissingPacksError(description: msg)
+        }
+        return url
+    }
+
+    private static func openRealPacks() throws -> Wurda {
+        let lexiconURL = try packURL("gem-pro")
+        let inscriptionsURL = try packURL("proto-norse")
         return try Wurda(lexicon: lexiconURL, inscriptions: inscriptionsURL, verify: .signed)
     }
 
@@ -97,9 +161,8 @@ final class WurdaTests: XCTestCase {
     }
 
     func testTamperedPackRejectedBySignatureCheck() throws {
-        let dir = try Self.packsDirectory()
-        let lexiconURL = dir.appendingPathComponent("wurda-lexicon-gem-pro-2026.10.01-3.wpk")
-        let sigURL = dir.appendingPathComponent("wurda-lexicon-gem-pro-2026.10.01-3.wpk.minisig")
+        let lexiconURL = try Self.packURL("gem-pro")
+        let sigURL = try Self.packSigURL("gem-pro")
 
         let tempDir = FileManager.default.temporaryDirectory
             .appendingPathComponent("wurda-swift-tamper-\(UUID().uuidString)", isDirectory: true)
@@ -276,36 +339,13 @@ final class WurdaTests: XCTestCase {
     // MARK: - Old Norse, Multi-Pack, Catalog, and 0.6.0 Compatibility
 
     private static func oldNorsePackURL() throws -> URL {
-        let env = ProcessInfo.processInfo.environment
-        let requirePack = env["WURDA_REQUIRE_OLD_NORSE_PACK"] == "1"
-        let url: URL
-        if let customPath = env["WURDA_OLD_NORSE_PACK"], !customPath.isEmpty {
-            url = URL(fileURLWithPath: customPath)
-        } else {
-            let repoRoot = URL(fileURLWithPath: #filePath)
-                .deletingLastPathComponent()
-                .deletingLastPathComponent()
-                .deletingLastPathComponent()
-            url = repoRoot
-                .appendingPathComponent("Packs", isDirectory: true)
-                .appendingPathComponent("wurda-lexicon-non-2026.12.24-1.wpk")
-        }
-        guard FileManager.default.fileExists(atPath: url.path) else {
-            let msg = "Old Norse preview pack not found at \(url.path). Set WURDA_OLD_NORSE_PACK to run dual-pack tests."
-            if requirePack {
-                XCTFail(msg)
-                throw MissingPacksError(description: msg)
-            }
-            throw XCTSkip(msg)
-        }
-        return url
+        try packURL("non", envOverride: "WURDA_OLD_NORSE_PACK")
     }
 
     private static func openDualPacks() throws -> (Wurda, URL, URL, URL) {
-        let dir = try packsDirectory()
-        let pgmcURL = dir.appendingPathComponent("wurda-lexicon-gem-pro-2026.10.01-3.wpk")
+        let pgmcURL = try packURL("gem-pro")
         let nonURL = try oldNorsePackURL()
-        let inscriptionsURL = dir.appendingPathComponent("wurda-inscriptions-2026.12.20-1.wpk")
+        let inscriptionsURL = try packURL("proto-norse")
         let wurda = try Wurda(
             lexicons: [pgmcURL, nonURL],
             inscriptions: inscriptionsURL,
@@ -322,9 +362,8 @@ final class WurdaTests: XCTestCase {
         XCTAssertNil(label.dictionarySources)
         XCTAssertNil(sense.label)
 
-        let dir = try Self.packsDirectory()
-        let lexiconURL = dir.appendingPathComponent("wurda-lexicon-gem-pro-2026.10.01-3.wpk")
-        let inscriptionsURL = dir.appendingPathComponent("wurda-inscriptions-2026.12.20-1.wpk")
+        let lexiconURL = try Self.packURL("gem-pro")
+        let inscriptionsURL = try Self.packURL("proto-norse")
         let wurda = try Wurda(lexicon: lexiconURL, inscriptions: inscriptionsURL, verify: .signed)
         XCTAssertEqual(try wurda.info().packs.count, 1)
     }
@@ -344,15 +383,17 @@ final class WurdaTests: XCTestCase {
         let oldNorse = try XCTUnwrap(catalog.language("non"))
         XCTAssertEqual(oldNorse.name, "Old Norse")
         XCTAssertFalse(oldNorse.hasLoadedPack)
+        XCTAssertEqual(oldNorse.defaultVariant?.pairingId, "non.younger-futhark.long-branch")
         XCTAssertEqual(
             oldNorse.variants.map(\.pairingId),
             [
                 "non.younger-futhark.long-branch",
                 "non.younger-futhark.short-twig",
                 "non.younger-futhark.staveless",
+                "non.medieval-runes",
             ]
         )
-        for variant in oldNorse.variants {
+        for variant in oldNorse.variants where variant.pairingId != "non.medieval-runes" {
             XCTAssertEqual(variant.keyFamily, "younger-futhark")
         }
 
@@ -368,8 +409,7 @@ final class WurdaTests: XCTestCase {
     }
 
     func testDuplicateLanguagePackThrowsClearError() throws {
-        let dir = try Self.packsDirectory()
-        let pgmcURL = dir.appendingPathComponent("wurda-lexicon-gem-pro-2026.10.01-3.wpk")
+        let pgmcURL = try Self.packURL("gem-pro")
         let pgmcData = try Data(contentsOf: pgmcURL)
 
         XCTAssertThrowsError(try Wurda(lexicons: [pgmcURL, pgmcURL], verify: .signed)) { error in
@@ -392,9 +432,8 @@ final class WurdaTests: XCTestCase {
     }
 
     func testMultiLexiconSignatureVerification() throws {
-        let dir = try Self.packsDirectory()
-        let pgmcURL = dir.appendingPathComponent("wurda-lexicon-gem-pro-2026.10.01-3.wpk")
-        let sigURL = dir.appendingPathComponent("wurda-lexicon-gem-pro-2026.10.01-3.wpk.minisig")
+        let pgmcURL = try Self.packURL("gem-pro")
+        let sigURL = try Self.packSigURL("gem-pro")
 
         let tempDir = FileManager.default.temporaryDirectory
             .appendingPathComponent("wurda-swift-multi-\(UUID().uuidString)", isDirectory: true)
@@ -446,6 +485,13 @@ final class WurdaTests: XCTestCase {
         XCTAssertEqual(sl.transliteration, "kunukR")
         XCTAssertTrue(sl.warnings.contains(where: { $0.kind == "font_required" }))
 
+        let med = try wurda.write(WriteRequest(textOrId: "konungr", pairing: "non.medieval-runes"))
+        XCTAssertEqual(med.text, "ᚴᚮᚿᚢᚿᚵᚱ")
+        XCTAssertEqual(med.transliteration, "konungr")
+
+        let readMed = try wurda.read(ReadRequest(runes: "ᚴᚮᚿᚢᚿᚵᚱ", pairing: "non.medieval-runes", maxCandidates: 5))
+        XCTAssertEqual(readMed.transliteration, "konungr")
+
         let read = try wurda.read(ReadRequest(runes: "ᚴᚢᚾᚢᚴᛦ", pairing: "non.younger-futhark.long-branch", maxCandidates: 5))
         XCTAssertEqual(read.transliteration, "kunukR")
         XCTAssertFalse(read.words.isEmpty)
@@ -462,10 +508,9 @@ final class WurdaTests: XCTestCase {
     }
 
     func testDualPackOpenAndReopenLater() throws {
-        let dir = try Self.packsDirectory()
-        let pgmcURL = dir.appendingPathComponent("wurda-lexicon-gem-pro-2026.10.01-3.wpk")
+        let pgmcURL = try Self.packURL("gem-pro")
         let nonURL = try Self.oldNorsePackURL()
-        let inscriptionsURL = dir.appendingPathComponent("wurda-inscriptions-2026.12.20-1.wpk")
+        let inscriptionsURL = try Self.packURL("proto-norse")
 
         // Start with Proto-Germanic only.
         let single = try Wurda(lexicon: pgmcURL, inscriptions: inscriptionsURL, verify: .signed)
@@ -574,19 +619,24 @@ final class WurdaTests: XCTestCase {
 
         let byId = try wurda.write(WriteRequest(textOrId: "non/konungr-1"))
         let variants = try XCTUnwrap(byId.variants)
-        XCTAssertEqual(variants.count, 3)
+        XCTAssertEqual(variants.count, 4)
 
         let expected: [(pairingId: String, runes: String, translit: String)] = [
             ("non.younger-futhark.long-branch", "ᚴᚢᚾᚢᚴᛦ", "kunukR"),
             ("non.younger-futhark.short-twig", "ᚴᚢᚿᚢᚴᛧ", "kunukR"),
             ("non.younger-futhark.staveless", "ᚴᚢᚿᚢᚴᛦ", "kunukR"),
+            ("non.medieval-runes", "ᚴᚮᚿᚢᚿᚵᚱ", "konungr"),
         ]
 
         for exp in expected {
             let v = try XCTUnwrap(variants.first(where: { $0.pairingId == exp.pairingId }))
             XCTAssertEqual(v.text, exp.runes)
             XCTAssertEqual(v.transliteration, exp.translit)
-            XCTAssertTrue(v.text.hasSuffix("ᛦ") || v.text.hasSuffix("ᛧ"), "expected yr-rune suffix on \(v.text)")
+            if exp.pairingId == "non.medieval-runes" {
+                XCTAssertTrue(v.text.hasSuffix("ᚱ"), "expected plain r-rune suffix on \(v.text)")
+            } else {
+                XCTAssertTrue(v.text.hasSuffix("ᛦ") || v.text.hasSuffix("ᛧ"), "expected yr-rune suffix on \(v.text)")
+            }
 
             let direct = try wurda.write(WriteRequest(textOrId: "non/konungr-1", pairing: exp.pairingId))
             XCTAssertEqual(direct.text, exp.runes)
@@ -621,6 +671,240 @@ final class WurdaTests: XCTestCase {
         )
     }
 
+    func testDecodesWordsFromGotland() throws {
+        // Real output of `wurda --lang non entry non/steinn-1 --json`.
+        let json = #"""
+        {
+          "language": "gmq-ogt",
+          "language_name": "Old Gutnish",
+          "place_label": "On Gotland",
+          "words": [
+            {
+              "entry": {
+                "id": "gmq-ogt/stain-1",
+                "language": "gmq-ogt",
+                "lemma": "stain",
+                "pos": "noun",
+                "gender": "masc",
+                "class": null,
+                "gloss_preview": "stone",
+                "label": {
+                  "kind": "attested",
+                  "inscriptions": [],
+                  "checked_against": null,
+                  "dictionary_sources": [
+                    "Pipping (1905-1907)"
+                  ]
+                }
+              },
+              "senses": [
+                {
+                  "id": "s1",
+                  "glosses": [
+                    {
+                      "lang": "en",
+                      "text": "stone",
+                      "source": {
+                        "kind": "work",
+                        "work": "pipping-1905",
+                        "locator": "p. 74"
+                      },
+                      "review": {
+                        "status": "imported",
+                        "by": null,
+                        "date": null
+                      }
+                    },
+                    {
+                      "lang": "sv",
+                      "text": "sten",
+                      "source": {
+                        "kind": "work",
+                        "work": "pipping-1905",
+                        "locator": "p. 74"
+                      },
+                      "review": {
+                        "status": "imported",
+                        "by": null,
+                        "date": null
+                      }
+                    }
+                  ],
+                  "tags": []
+                }
+              ],
+              "reason": "Wiktionary gives the two words as a pair: ei as ai (Noreen 1904, § 124)",
+              "evidence": {
+                "language_name": "Old Gutnish",
+                "headword_attested": false,
+                "uncertain": false,
+                "grammar": "m.",
+                "forms": [
+                  {
+                    "form": "staini",
+                    "slot": "Case=Dat|Number=Sing",
+                    "text": "guta-lag",
+                    "places": [
+                      "23:19"
+                    ],
+                    "count": 1
+                  },
+                  {
+                    "form": "[scur]stainum",
+                    "slot": "Case=Dat|Number=Plur",
+                    "text": "guta-lag",
+                    "places": [
+                      "56:7"
+                    ],
+                    "count": 1
+                  }
+                ],
+                "texts": [
+                  {
+                    "id": "guta-lag",
+                    "name": "Guta lag",
+                    "description": "The law of Gotland, main text: manuscript Holm. B 64 in the National Library of Sweden, Stockholm (Pipping's codex A)",
+                    "source": "Hugo Pipping, Guta lag och Guta saga jämte ordbok (Copenhagen, 1905-1907)"
+                  }
+                ]
+              }
+            }
+          ],
+          "carved_on": {
+            "count": 45,
+            "count_note": "Count of linked inscriptions in the loaded corpus.",
+            "sample": [
+              {
+                "inscription_id": "g-1",
+                "signum": "G 1",
+                "find_place": "Sundre kyrka, Hoburgs ting, SE",
+                "country": "SE",
+                "dating": "M andra hälften av 1200-t",
+                "token_raw": "(s)(t)(a)(i)[n]"
+              },
+              {
+                "inscription_id": "g-102",
+                "signum": "G 102",
+                "find_place": "Lye kyrka, Garda ting, SE",
+                "country": "SE",
+                "dating": "M 1400-t",
+                "token_raw": "stain"
+              }
+            ],
+            "carved_spellings": [
+              {
+                "spelling": "stain",
+                "count": 34,
+                "origin": "carved"
+              },
+              {
+                "spelling": "stan",
+                "count": 3,
+                "origin": "carved"
+              },
+              {
+                "spelling": "sain",
+                "count": 2,
+                "origin": "carved"
+              },
+              {
+                "spelling": "stainin",
+                "count": 2,
+                "origin": "carved"
+              },
+              {
+                "spelling": "satain",
+                "count": 1,
+                "origin": "carved"
+              },
+              {
+                "spelling": "staen",
+                "count": 1,
+                "origin": "carved"
+              },
+              {
+                "spelling": "staina",
+                "count": 1,
+                "origin": "carved"
+              },
+              {
+                "spelling": "stin",
+                "count": 1,
+                "origin": "carved"
+              },
+              {
+                "spelling": "sþan",
+                "count": 1,
+                "origin": "carved"
+              }
+            ]
+          }
+        }
+        """#
+        let regional = try JSONDecoder().decode(RegionalEvidence.self, from: Data(json.utf8))
+        XCTAssertEqual(regional.language, "gmq-ogt")
+        XCTAssertEqual(regional.placeLabel, "On Gotland")
+        let word = try XCTUnwrap(regional.words.first)
+        XCTAssertEqual(word.entry.id, "gmq-ogt/stain-1")
+        XCTAssertEqual(word.senses.first?.glosses.first?.text, "stone")
+        XCTAssertFalse(word.evidence.forms.isEmpty)
+        XCTAssertTrue(word.evidence.forms.allSatisfy { !$0.places.isEmpty })
+        let carved = try XCTUnwrap(regional.carvedOn)
+        XCTAssertEqual(carved.count, 45)
+        XCTAssertEqual(carved.sample.map(\.signum), ["G 1", "G 102"])
+        XCTAssertEqual(carved.carvedSpellings?.first?.spelling, "stain")
+        XCTAssertEqual(carved.carvedSpellings?.first?.count, 34)
+    }
+
+    func testSeveralInscriptionsPacks() throws {
+        let (single, pgmcURL, nonURL, inscriptionsURL) = try Self.openDualPacks()
+        let several = try Wurda(
+            lexicons: [pgmcURL, nonURL],
+            inscriptions: [inscriptionsURL],
+            verify: .developmentOnly
+        )
+        XCTAssertEqual(try several.info(), try single.info())
+
+        let none: [URL] = []
+        XCTAssertNoThrow(try Wurda(lexicons: [pgmcURL], inscriptions: none))
+
+        // The same collection twice is an error, so both packs did reach the engine.
+        XCTAssertThrowsError(
+            try Wurda(
+                lexicons: [pgmcURL],
+                inscriptions: [inscriptionsURL, inscriptionsURL],
+                verify: .developmentOnly
+            )
+        )
+    }
+
+    func testWordsFromGotlandBesideOldNorse() throws {
+        let ogtURL = try Self.packURL("gmq-ogt", envOverride: "WURDA_OLD_GUTNISH_PACK")
+        let (_, pgmcURL, nonURL, inscriptionsURL) = try Self.openDualPacks()
+        let wurda = try Wurda(
+            lexicons: [pgmcURL, nonURL, ogtURL],
+            inscriptions: inscriptionsURL,
+            verify: .developmentOnly
+        )
+
+        guard case .found(let lamb) = try wurda.entry(EntryRequest(idOrLemma: "non/lamb-1")) else {
+            return XCTFail("Expected .found for non/lamb-1")
+        }
+        let word = try XCTUnwrap(lamb.regional?.first?.words.first)
+        XCTAssertEqual(word.entry.id, "gmq-ogt/lamb-1")
+        XCTAssertEqual(word.senses.first?.glosses.first?.text, "sheep")
+
+        guard case .found(let kexi) = try wurda.entry(EntryRequest(idOrLemma: "gmq-ogt/kexi-1")) else {
+            return XCTFail("Expected .found for gmq-ogt/kexi-1")
+        }
+        XCTAssertEqual(kexi.textEvidence?.forms.first?.places, ["56:2"])
+
+        guard case .found(let wulfaz) = try wurda.entry(EntryRequest(idOrLemma: "gem-pro/wulfaz-1")) else {
+            return XCTFail("Expected .found for gem-pro/wulfaz-1")
+        }
+        XCTAssertNil(wulfaz.regional)
+    }
+
     func testDualPackConcurrentCalls() async throws {
         let (wurda, _, _, _) = try Self.openDualPacks()
         try await withThrowingTaskGroup(of: Bool.self) { group in
@@ -636,7 +920,7 @@ final class WurdaTests: XCTestCase {
                     case 3:
                         return try wurda.paradigm("gem-pro/wulfaz-1").rows.contains(where: { $0.forms.contains(where: { $0.form == "wulfamaz" }) })
                     case 4:
-                        return try wurda.write(WriteRequest(textOrId: "non/konungr-1")).variants?.count == 3
+                        return try wurda.write(WriteRequest(textOrId: "non/konungr-1")).variants?.count == 4
                     case 5:
                         return try wurda.read(ReadRequest(runes: "ᚴᚢᚾᚢᚴᛦ", pairing: "non.younger-futhark.long-branch")).transliteration == "kunukR"
                     case 6:
@@ -656,15 +940,9 @@ final class WurdaTests: XCTestCase {
     }
 
     func testMultiInscriptionsPacksOrderAndAttribution() throws {
-        let packsDir = URL(fileURLWithPath: ProcessInfo.processInfo.environment["WURDA_PACKS_DIR"] ?? "Packs")
-        let lexURL = packsDir.appendingPathComponent("wurda-lexicon-gem-pro-2026.10.01-3.wpk")
-        let rundataURL = packsDir.appendingPathComponent("wurda-inscriptions-2026.12.20-1.wpk")
-        let contURL = packsDir.appendingPathComponent("wurda-inscriptions-continental-2026.12.24-2.wpk")
-        guard FileManager.default.fileExists(atPath: lexURL.path),
-              FileManager.default.fileExists(atPath: rundataURL.path),
-              FileManager.default.fileExists(atPath: contURL.path) else {
-            throw XCTSkip("Signed multi-corpus packs not found in \(packsDir.path)")
-        }
+        let lexURL = try Self.packURL("gem-pro")
+        let rundataURL = try Self.packURL("proto-norse")
+        let contURL = try Self.packURL("continental")
 
         let oldOnly = try Wurda(lexicon: lexURL, inscriptions: [rundataURL], verify: .signed)
         XCTAssertEqual(try oldOnly.inscriptions().inscriptions.count, 278)
@@ -693,9 +971,89 @@ final class WurdaTests: XCTestCase {
         XCTAssertFalse(kambazFwd.source.database.lowercased().contains("rundata"))
 
         let harjaz = try bothFwd.attestations("harjaz")
-        XCTAssertFalse(harjaz.attestations.isEmpty)
-        XCTAssertTrue(harjaz.source.version.lowercased().contains("rundata"))
-        XCTAssertFalse(harjaz.source.database.lowercased().contains("runesdb"))
+        XCTAssertEqual(harjaz.attestations.map(\.inscriptionId), ["sg-134-c", "dr-207", "bo-kj73"])
+        XCTAssertTrue(harjaz.attestations[0].source?.database.lowercased().contains("runesdb") == true)
+        XCTAssertFalse(harjaz.attestations[0].source?.version.lowercased().contains("rundata") == true)
+        for att in harjaz.attestations.dropFirst() {
+            XCTAssertTrue(att.source?.version.lowercased().contains("rundata") == true)
+            XCTAssertFalse(att.source?.database.lowercased().contains("runesdb") == true)
+        }
+    }
+
+    func testOldNorseHeadwordAndTableFormRuneParityAllVariants() throws {
+        let nonURL = try Self.packURL("non", envOverride: "WURDA_NON_PREVIEW_PACK")
+
+        let wurda = try Wurda(lexicon: nonURL, verify: .developmentOnly)
+        let variants = [
+            "non.younger-futhark.long-branch",
+            "non.younger-futhark.short-twig",
+            "non.younger-futhark.staveless",
+            "non.medieval-runes",
+        ]
+        for (entryId, lemma) in [("non/ulfr-1", "ulfr"), ("non/konungr-1", "konungr")] {
+            let paradigm = try wurda.paradigm(entryId)
+            guard let nomRow = paradigm.rows.first(where: { row in
+                row.forms.contains(where: { $0.form == lemma })
+            }), let nomForm = nomRow.forms.first(where: { $0.form == lemma }) else {
+                XCTFail("Missing lemma form for \(entryId)")
+                continue
+            }
+            for pairing in variants {
+                let head = try wurda.write(WriteRequest(textOrId: entryId, pairing: pairing)).text
+                let textInput = pairing == "non.medieval-runes" ? nomForm.form : (nomForm.runicText ?? nomForm.form)
+                let byRunicText = try wurda.write(
+                    WriteRequest(textOrId: textInput, pairing: pairing)
+                ).text
+                let bySlot = try wurda.write(
+                    WriteRequest(textOrId: entryId, slot: nomRow.slot, pairing: pairing)
+                ).text
+                XCTAssertEqual(head, byRunicText, "\(entryId) \(pairing) text mismatch")
+                XCTAssertEqual(head, bySlot, "\(entryId) \(pairing) slot mismatch")
+            }
+        }
+    }
+
+    func testAttestsPeriodFilterAndDualCounts() throws {
+        let pgmcURL = try Self.packURL("gem-pro")
+        let nonURL = try Self.oldNorsePackURL()
+        let vikingURL = try Self.packURL("viking-age", envOverride: "WURDA_VIKING_AGE_PACK")
+        let medievalURL = try Self.packURL("medieval", envOverride: "WURDA_MEDIEVAL_PACK")
+        let gotlandURL = try Self.packURL("gotland-medieval", envOverride: "WURDA_GOTLAND_PACK")
+
+        let wurdaNoGot = try Wurda(
+            lexicons: [pgmcURL, nonURL],
+            inscriptions: [vikingURL, medievalURL],
+            verify: .developmentOnly
+        )
+
+        let allNoGot = try wurdaNoGot.attestations(AttestsRequest(idOrLemma: "non/steinn-1", language: "non", limit: 0))
+        XCTAssertEqual(allNoGot.totalInscriptions, 952)
+        XCTAssertEqual(allNoGot.vikingAgeInscriptions, 928)
+        XCTAssertEqual(allNoGot.medievalInscriptions, 24)
+
+        let wurda = try Wurda(
+            lexicons: [pgmcURL, nonURL],
+            inscriptions: [vikingURL, medievalURL, gotlandURL],
+            verify: .developmentOnly
+        )
+
+        let all = try wurda.attestations(AttestsRequest(idOrLemma: "non/steinn-1", language: "non", limit: 0))
+        XCTAssertEqual(all.totalInscriptions, 980)
+        XCTAssertEqual(all.vikingAgeInscriptions, 928)
+        XCTAssertEqual(all.medievalInscriptions, 52)
+
+        let med = try wurda.attestations(AttestsRequest(idOrLemma: "non/steinn-1", language: "non", period: "medieval"))
+        XCTAssertEqual(med.totalInscriptions, 52)
+        XCTAssertEqual(med.vikingAgeInscriptions, 928)
+        XCTAssertEqual(med.medievalInscriptions, 52)
+        XCTAssertTrue(med.attestations.allSatisfy { $0.period == "medieval" })
+
+        if case .found(let detail) = try wurda.entry(EntryRequest(idOrLemma: "non/steinn-1", withRunes: true)) {
+            XCTAssertEqual(detail.carvedOn?.vikingAgeCount, 928)
+            XCTAssertEqual(detail.carvedOn?.medievalCount, 52)
+        } else {
+            XCTFail("Expected non/steinn-1")
+        }
     }
 
     // MARK: - Gothic
