@@ -14,7 +14,7 @@ permissions:
   contents: read
 
 env:
-  WURDA_REF: "108925acae7cf27486bd35f8a8136326d6aa54fa" # OLD-FRISIAN-STAGE-DEP
+  WURDA_REF: "9f5a1cb0e44eeea70a0ebc619d403b4d17adf839" # OLD-FRISIAN-STAGE-DEP
 
 jobs:
   checks:
@@ -134,9 +134,7 @@ jobs:
           cargo build --locked --release --features authoring --bin wurda
           node wasm/tests/build-fixture.mjs target/release/wurda /tmp/wurda-ci/fixture.wpk
           echo "WURDA_VECTORS_DIR=${GITHUB_WORKSPACE}/.wurda-src/tests/vectors" >> "$GITHUB_ENV"
-          node wasm/tests/build-gothic-fixture.mjs target/release/wurda /tmp/wurda-ci/fixture-got.wpk
           echo "WURDA_FIXTURE_PACK=/tmp/wurda-ci/fixture.wpk" >> "$GITHUB_ENV"
-          echo "WURDA_GOTHIC_FIXTURE_PACK=/tmp/wurda-ci/fixture-got.wpk" >> "$GITHUB_ENV"
 
       - name: Build and test Swift package (real packs and conformance vectors)
         env:

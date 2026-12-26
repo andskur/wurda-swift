@@ -13,8 +13,8 @@ let ffiTarget: Target = useLocalXCFramework
     )
     : .binaryTarget(
         name: "WurdaFFI",
-        url: "https://github.com/andskur/wurda/releases/download/v0.8.0/WurdaFFI.xcframework.zip",
-        checksum: "c381223dc8542a0581620432a535e6e46295065100927f7a74a55863b4e50e89"
+        url: "https://github.com/andskur/wurda/releases/download/v0.9.0/WurdaFFI.xcframework.zip",
+        checksum: "cec2939b4f7ad52b5414b4f0abadecd388517bd5e4c2a19213e8efd8f4d93801"
     )
 
 let package = Package(

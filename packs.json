@@ -70,5 +70,14 @@
     "sig": "wurda-inscriptions-gotland-medieval-2026.12.25-4.wpk.minisig",
     "sigSha256": "83e078efc43bb4b9dd3d604d072f28609111c93e104f3af07edf214f2a5ae8fc",
     "demo": false
+  },
+  "got": {
+    "repo": "andskur/wurda-lexicon-data",
+    "tag": "got-2026.12.26-1",
+    "file": "wurda-lexicon-got-2026.12.26-1.wpk",
+    "sha256": "06d4dcd86b44a581174fe0bc7e97f6a374a1e647609b771298f9ec6d7e0b413b",
+    "sig": "wurda-lexicon-got-2026.12.26-1.wpk.minisig",
+    "sigSha256": "a8cacc35cc3415abf6891c87222bacebbade2c4e8a4619f34c2c8e5befce1093",
+    "demo": false
   }
 }
