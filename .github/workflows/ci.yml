@@ -14,7 +14,7 @@ permissions:
   contents: read
 
 env:
-  WURDA_REF: "e2e1d414bd3270d27df17a22016a15026fcbed53" # GOTHIC-STAGE-DEP
+  WURDA_TAG: "v0.9.0"
 
 jobs:
   checks:
@@ -43,8 +43,7 @@ jobs:
 
       - name: Check generated Models.swift, schemas, and wurda_ffi.swift
         run: |
-          # GOTHIC-STAGE-DEP: compare against the pinned wurda commit
-          raw_base="https://raw.githubusercontent.com/andskur/wurda/${WURDA_REF}"
+          raw_base="https://raw.githubusercontent.com/andskur/wurda/${WURDA_TAG}"
           curl --fail --location --silent --show-error \
             "${raw_base}/schemas/cli/envelope.schema.json" \
             --output /tmp/upstream_envelope.schema.json
@@ -69,39 +68,10 @@ jobs:
         with:
           persist-credentials: false
 
-      - name: Checkout pinned wurda source # GOTHIC-STAGE-DEP
-        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          repository: andskur/wurda
-          ref: ${{ env.WURDA_REF }}
-          path: .wurda-src
-          persist-credentials: false
-
       - name: Check Xcode and SDK versions
         run: |
           xcodebuild -version
           xcodebuild -showsdks
-
-      - name: Read toolchain pin # GOTHIC-STAGE-DEP
-        id: pin
-        run: |
-          channel=$(sed -nE 's/^[[:space:]]*channel[[:space:]]*=[[:space:]]*"([^"]+)".*/\1/p' .wurda-src/rust-toolchain.toml | head -n 1)
-          test -n "$channel"
-          echo "channel=$channel" >> "$GITHUB_OUTPUT"
-
-      - name: Install Rust toolchain and Apple targets # GOTHIC-STAGE-DEP
-        uses: dtolnay/rust-toolchain@d915a31d3cb64096b97269d1c7dd6373c82e7d31 # master
-        with:
-          toolchain: ${{ steps.pin.outputs.channel }}
-          targets: aarch64-apple-ios,aarch64-apple-ios-sim,x86_64-apple-ios,aarch64-apple-darwin,x86_64-apple-darwin,aarch64-apple-watchos,aarch64-apple-watchos-sim
-
-      - name: Cache Rust build artifacts # GOTHIC-STAGE-DEP
-        uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
-        with:
-          workspaces: |
-            .wurda-src -> target
-            .wurda-src/swift -> ../target-swift
-          shared-key: "wurda-swift-gothic-ffi"
 
       - name: Setup Node.js 22
         uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
@@ -111,32 +81,23 @@ jobs:
       - name: Fetch signed data packs
         run: ./scripts/fetch-packs.sh
 
-      - name: Build local WurdaFFI.xcframework and check size gate # GOTHIC-STAGE-DEP
-        working-directory: .wurda-src
-        env:
-          CARGO_TARGET_DIR: ${{ github.workspace }}/.wurda-src/target-swift
+      - name: Fetch conformance vectors and build fixture pack from released wurda CLI
         run: |
-          ./swift/scripts/build-xcframework.sh "${GITHUB_WORKSPACE}/.wurda-src/target-swift/xcframework"
-          zip_bytes=$(stat -f%z "${GITHUB_WORKSPACE}/.wurda-src/target-swift/xcframework/WurdaFFI.xcframework.zip")
-          gate_bytes=10500000
-          echo "WurdaFFI.xcframework.zip: ${zip_bytes} B (gate <= ${gate_bytes} B)"
-          test "${zip_bytes}" -le "${gate_bytes}"
-          rm -rf "${GITHUB_WORKSPACE}/LocalXCFramework/WurdaFFI.xcframework"
-          mkdir -p "${GITHUB_WORKSPACE}/LocalXCFramework"
-          cp -R "${GITHUB_WORKSPACE}/.wurda-src/target-swift/xcframework/WurdaFFI.xcframework" "${GITHUB_WORKSPACE}/LocalXCFramework/WurdaFFI.xcframework"
-          echo "WURDA_LOCAL_XCFRAMEWORK=1" >> "$GITHUB_ENV"
-          echo "WURDA_XCFRAMEWORK_PATH=LocalXCFramework/WurdaFFI.xcframework" >> "$GITHUB_ENV"
-
-      - name: Build fixture pack from pinned wurda CLI # GOTHIC-STAGE-DEP
-        working-directory: .wurda-src
-        run: |
-          mkdir -p /tmp/wurda-ci
-          cargo build --locked --release --features authoring --bin wurda
-          node wasm/tests/build-fixture.mjs target/release/wurda /tmp/wurda-ci/fixture.wpk
-          echo "WURDA_VECTORS_DIR=${GITHUB_WORKSPACE}/.wurda-src/tests/vectors" >> "$GITHUB_ENV"
-          node wasm/tests/build-gothic-fixture.mjs target/release/wurda /tmp/wurda-ci/fixture-got.wpk
+          mkdir -p /tmp/wurda-ci/bin /tmp/wurda-ci/src
+          curl --fail --location --silent --show-error \
+            "https://github.com/andskur/wurda/releases/download/${WURDA_TAG}/wurda-aarch64-apple-darwin.tar.xz" \
+            --output /tmp/wurda-ci/wurda.tar.xz
+          tar -xf /tmp/wurda-ci/wurda.tar.xz -C /tmp/wurda-ci/bin
+          WURDA_BIN="$(find /tmp/wurda-ci/bin -name wurda -type f | head -n 1)"
+          chmod +x "${WURDA_BIN}"
+          curl --fail --location --silent --show-error \
+            "https://github.com/andskur/wurda/archive/refs/tags/${WURDA_TAG}.tar.gz" \
+            --output /tmp/wurda-ci/wurda-src.tar.gz
+          tar -xf /tmp/wurda-ci/wurda-src.tar.gz -C /tmp/wurda-ci/src
+          WURDA_SRC="$(find /tmp/wurda-ci/src -maxdepth 1 -type d -name 'wurda-*' | head -n 1)"
+          node "${WURDA_SRC}/wasm/tests/build-fixture.mjs" "${WURDA_BIN}" /tmp/wurda-ci/fixture.wpk
+          echo "WURDA_VECTORS_DIR=${WURDA_SRC}/tests/vectors" >> "$GITHUB_ENV"
           echo "WURDA_FIXTURE_PACK=/tmp/wurda-ci/fixture.wpk" >> "$GITHUB_ENV"
-          echo "WURDA_GOTHIC_FIXTURE_PACK=/tmp/wurda-ci/fixture-got.wpk" >> "$GITHUB_ENV"
 
       - name: Build and test Swift package (real packs and conformance vectors)
         env:

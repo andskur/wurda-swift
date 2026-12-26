@@ -22,7 +22,7 @@ Add the package in Xcode or in `Package.swift`:
 
 ```swift
 dependencies: [
-    .package(url: "https://github.com/andskur/wurda-swift", from: "0.8.0"),
+    .package(url: "https://github.com/andskur/wurda-swift", from: "0.9.0"),
 ]
 ```
 
@@ -45,7 +45,7 @@ WURDA_LOCAL_XCFRAMEWORK=1 WURDA_XCFRAMEWORK_PATH=LocalXCFramework/WurdaFFI.xcfra
 | `wurda-lexicon-gem-pro-2026.10.01-3.wpk` | Proto-Germanic (`gem-pro`) | `2026.10.01-3` (signed) | 4,766,611 B |
 | `wurda-lexicon-non-2026.12.25-4.wpk` | Old Norse (`non`) | `non-2026.12.25-4` (signed) | 4,963,611 B |
 | `wurda-lexicon-gmq-ogt-2026.12.25-4.wpk` | Old Gutnish (`gmq-ogt`), used beside Old Norse | `gmq-ogt-2026.12.25-4` (signed) | 256,212 B |
-| `wurda-lexicon-got-2026.12.26-1.wpk` | Gothic (`got`) | Not published yet | 1,875,885 B |
+| `wurda-lexicon-got-2026.12.26-1.wpk` | Gothic (`got`) | `got-2026.12.26-1` (signed) | 1,875,885 B |
 | `wurda-inscriptions-2026.12.20-1.wpk` | Elder Futhark inscriptions (Scandinavia) | `2026.12.20-1` (signed) | 213,032 B |
 | `wurda-inscriptions-continental-2026.12.25-1.wpk` | Elder Futhark inscriptions (continental) | `2026.12.25-1` (signed) | 150,585 B |
 | `wurda-inscriptions-viking-age-2026.12.25-4.wpk` | Viking Age Scandinavia inscriptions | `viking-age-2026.12.25-4` (signed) | 832,425 B |
@@ -189,7 +189,7 @@ Measured with `WurdaDemoTests.testMeasureOpenTimeAndMemory` (5 runs for median o
 
 `Example/WurdaDemo` provides a language picker (from `catalog().loadedLanguages`), search in both languages, an entry view showing dictionary sources, cross-language links (`non/ulfr-1` and `gem-pro/wulfaz-1`), inflection tables or missing-table reasons, and a runes view with all three Younger Futhark variants and the staveless font note. The name builder tab is Proto-Germanic only.
 
-The unsigned Gothic preview pack is copied and opened **only in Debug builds**. Release builds exclude unsigned `.wpk` files in the `Copy Signed Packs` build phase and only call `Wurda(lexicon:inscriptions:verify: .signed)`.
+The signed Gothic pack is verified like the other lexicon packs. Release builds exclude unsigned `.wpk` files in the `Copy Signed Packs` build phase and only call `Wurda(lexicon:inscriptions:verify: .signed)`.
 
 ## Licences and Attribution
 
@@ -198,7 +198,7 @@ The unsigned Gothic preview pack is copied and opened **only in Debug builds**. 
 - **Old Gutnish pack** (`wurda-lexicon-gmq-ogt-2026.12.25-4.wpk`): Public Domain text (Hugo Pipping, *Guta lag och Guta saga jämte ordbok*, 1905-1907) with English meanings by Wurda contributors, CC BY-SA 4.0.
 - **Old Norse pack** (`wurda-lexicon-non-2026.12.25-4.wpk`): CC BY-SA 4.0 (Wiktionary) and Geir T. Zoëga, *A Concise Dictionary of Old Icelandic* (Oxford: Clarendon Press, 1910, public domain book; scans by Sean Crist for the Germanic Lexicon Project; digital text via Northvegr, Tim Stridmann, and npm package `old-icelandic-zoega` 1.2.5; no licence is stated for the digital text).
 - **Inscriptions packs** (`2026.12.20-1`, `2026.12.25-1`, `viking-age-2026.12.25-4`, `medieval-2026.12.25-4`, `gotland-medieval-2026.12.25-4`): ODbL-1.0 AND DbCL-1.0. Required attribution: `Based on the Scandinavian Runic-text Database, Uppsala University (ODbL), https://www.uu.se/institution/nordiska-sprak/forskning/projekt/samnordisk-runtextdatabas`.
-- **Gothic preview pack** (`wurda-lexicon-got-2026.12.26-1.wpk`): CC BY-SA 4.0 (Wiktionary). A preview pack with verses also credits W. Streitberg, *Die gotische Bibel* (1919), in the edition of Project Wulfila, University of Antwerp. It is not released until the project agrees.
+- **Gothic lexicon pack** (`wurda-lexicon-got-2026.12.26-1.wpk`): CC BY-SA 4.0 (English Wiktionary contributors via kaikki.org, wiktextract; Tatu Ylonen, LREC 2022; and Wurda contributors). No Bible verses are included in this release.
 - **Optional staveless font** (not bundled): BabelStone Runic Staveless, SIL OFL 1.1.
 
 ## Development
@@ -213,9 +213,8 @@ swift package resolve --disable-keychain
 # Check that Models.swift matches the pinned wurda schemas
 node scripts/generate-models.mjs --check --schema-dir /path/to/wurda/schemas/cli
 
-# Run tests against all eight signed packs (fail if any pack is missing)
+# Run tests against all nine signed packs (fail if any pack is missing)
 WURDA_REQUIRE_ALL_PACKS=1 \
-WURDA_GOTHIC_FIXTURE_PACK=/path/to/fixture-got.wpk \
 CI=true \
 swift test --disable-keychain
 ```
