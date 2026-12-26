@@ -1118,4 +1118,56 @@ final class WurdaTests: XCTestCase {
         let analysed = try wurda.analyse(AnalyseRequest(form: "dagis", language: "got"))
         XCTAssertNil(analysed.analyses.first?.inText)
     }
+
+    // MARK: - Old Norse Search Order and Spelling Variants
+
+    func testHeadwordVariantMatchKindRoundTrip() throws {
+        let json = #"{"kind":"headword_variant"}"#
+        let decoded = try JSONDecoder().decode(SearchMatchKind.self, from: Data(json.utf8))
+        XCTAssertEqual(decoded.kind, .headwordVariant)
+        XCTAssertEqual(decoded.kind.rawValue, "headword_variant")
+        let encoded = try JSONEncoder().encode(decoded)
+        let roundTrip = try JSONDecoder().decode(SearchMatchKind.self, from: encoded)
+        XCTAssertEqual(roundTrip.kind, .headwordVariant)
+
+        let unknownJson = #"{"kind":"future_match_kind"}"#
+        let unknown = try JSONDecoder().decode(SearchMatchKind.self, from: Data(unknownJson.utf8))
+        XCTAssertEqual(unknown.kind, .unknown("future_match_kind"))
+    }
+
+    func testOldNorseSearchOrderAndSpellingVariants() throws {
+        let nonURL = try Self.oldNorsePackURL()
+        let ogtURL = try Self.packURL("gmq-ogt")
+        let wurda = try Wurda(lexicons: [nonURL, ogtURL], verify: .signed)
+
+        let king = try wurda.search(SearchRequest(query: "king", language: "non", limit: 5))
+        XCTAssertEqual(king.hits.first?.lemma, "konungr")
+        XCTAssertEqual(king.hits.first?.language, "non")
+
+        let sword = try wurda.search(SearchRequest(query: "sword", language: "non", limit: 3))
+        XCTAssertEqual(sword.hits.first?.lemma, "sverð")
+
+        let die = try wurda.search(SearchRequest(query: "die", language: "non", limit: 3))
+        XCTAssertEqual(die.hits.first?.lemma, "deyja")
+
+        let ulikr = try wurda.search(SearchRequest(query: "ólíkr", language: "non", limit: 3, typos: false))
+        XCTAssertEqual(ulikr.hits.first?.lemma, "úlíkr")
+        XCTAssertEqual(ulikr.hits.first?.matched.kind, .headwordVariant)
+
+        let lopt = try wurda.search(SearchRequest(query: "loft", language: "non", limit: 3, typos: false))
+        XCTAssertEqual(lopt.hits.first?.lemma, "lopt")
+        XCTAssertEqual(lopt.hits.first?.matched.kind, .headwordVariant)
+
+        let doemi = try wurda.search(SearchRequest(query: "dœmi", language: "non", limit: 3, typos: false))
+        XCTAssertEqual(doemi.hits.first?.lemma, "dǿmi")
+        XCTAssertEqual(doemi.hits.first?.matched.kind, .headwordVariant)
+
+        let doemiAscii = try wurda.search(SearchRequest(query: "doemi", language: "non", limit: 3, typos: false))
+        XCTAssertEqual(doemiAscii.hits.first?.lemma, "dǿmi")
+        XCTAssertEqual(doemiAscii.hits.first?.matched.kind, .headwordVariant)
+
+        let obygd = try wurda.search(SearchRequest(query: "óbyggð", language: "non", limit: 3))
+        XCTAssertEqual(obygd.hits.first?.lemma, "úbygð")
+        XCTAssertEqual(obygd.hits.first?.matched.kind, .headwordTypo)
+    }
 }
