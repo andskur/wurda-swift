@@ -1,6 +1,6 @@
 import Foundation
 
-/// A runic writing variant derived from the engine's pairings, scripts, and orthography profiles.
+/// A writing variant (runes or the Gothic alphabet) derived from the engine's pairings, scripts, and orthography profiles.
 public struct RuneVariantInfo: Sendable, Equatable, Identifiable {
     public let pairingId: String
     public let scriptId: String
@@ -43,15 +43,16 @@ public struct LanguageInfo: Sendable, Equatable, Identifiable {
 
     public var id: String { code }
 
-    /// The default pairing variant for this language.
-    /// For Old Norse (`non`), prefers `non.younger-futhark.long-branch` over alphabetical order
-    /// so `non.medieval-runes` does not become the default.
+    /// Pairings that the engine uses by default for languages with several.
+    private static let defaultPairings = [
+        "non": "non.younger-futhark.long-branch",
+        "got": "got.gothic",
+    ]
+
+    /// The variant that the engine writes this language in by default, if any.
     public var defaultVariant: RuneVariantInfo? {
-        if code == "non",
-           let longBranch = variants.first(where: { $0.pairingId == "non.younger-futhark.long-branch" }) {
-            return longBranch
-        }
-        return variants.first
+        let pairing = Self.defaultPairings[code]
+        return variants.first { $0.pairingId == pairing } ?? variants.first
     }
 
     public init(
@@ -153,22 +154,21 @@ extension Wurda {
             }
         }
 
+        // The engine lists pairings by id. A language's own writing comes before spellings that are
+        // only a convention, such as the Gothic alphabet before Gothic in runes, and the medieval
+        // runes come after the older Younger Futhark.
+        func rank(_ variant: RuneVariantInfo) -> Int {
+            if variant.basis.kind == "convention" { return 2 }
+            return variant.scriptId == "medieval-runes" ? 1 : 0
+        }
         let languages = languageOrder.map { code in
-            var variants = variantsByLanguage[code] ?? []
-            if code == "non" {
-                let order: [String: Int] = [
-                    "non.younger-futhark.long-branch": 0,
-                    "non.younger-futhark.short-twig": 1,
-                    "non.younger-futhark.staveless": 2,
-                    "non.medieval-runes": 3,
-                ]
-                variants.sort { (order[$0.pairingId] ?? 99) < (order[$1.pairingId] ?? 99) }
-            }
+            let variants = variantsByLanguage[code] ?? []
+            let ordered = (0...2).flatMap { place in variants.filter { rank($0) == place } }
             return LanguageInfo(
                 code: code,
                 name: names[code] ?? code,
                 hasLoadedPack: loadedLanguageCodes.contains(code),
-                variants: variants
+                variants: ordered
             )
         }
 

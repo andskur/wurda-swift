@@ -1055,4 +1055,67 @@ final class WurdaTests: XCTestCase {
             XCTFail("Expected non/steinn-1")
         }
     }
+
+    // MARK: - Gothic
+
+    private static func openGothicPack() throws -> Wurda {
+        let dir = try packsDirectory()
+        let entry = packEntry("got")
+        let url = dir.appendingPathComponent(entry.file)
+        guard FileManager.default.fileExists(atPath: url.path) else {
+            let msg = "Required signed pack 'got' (\(entry.file)) not found at \(url.path). Run scripts/fetch-packs.sh first."
+            XCTFail(msg)
+            throw MissingPacksError(description: msg)
+        }
+        return try Wurda(lexicons: [url], verify: .signed)
+    }
+
+    func testCatalogPutsTheGothicAlphabetFirst() throws {
+        let gothic = try XCTUnwrap(Self.openGothicPack().catalog().language("got"))
+        XCTAssertEqual(gothic.name, "Gothic")
+        XCTAssertTrue(gothic.hasLoadedPack)
+        XCTAssertEqual(gothic.variants.map(\.pairingId), ["got.gothic", "got.elder-futhark"])
+        XCTAssertEqual(gothic.defaultVariant?.scriptId, "gothic")
+        XCTAssertEqual(gothic.variants.map(\.basis.kind), ["inscriptions", "convention"])
+        XCTAssertNotNil(gothic.defaultVariant?.fontNote)
+    }
+
+    func testGothicEntryHasBothScripts() throws {
+        let wurda = try Self.openGothicPack()
+        guard case .found(let wulfs) = try wurda.entry(EntryRequest(idOrLemma: "got/wulfs-1", withRunes: true)) else {
+            XCTFail("Expected .found for got/wulfs-1")
+            return
+        }
+        let runes = try XCTUnwrap(wulfs.runes)
+        XCTAssertEqual(runes.text, "𐍅𐌿𐌻𐍆𐍃")
+        XCTAssertEqual(runes.variants?.map(\.text), ["𐍅𐌿𐌻𐍆𐍃", "ᚹᚢᛚᚠᛊ"])
+
+        // Spans count letters of the Latin text, and each Gothic letter is outside the basic plane.
+        let written = try wurda.write(WriteRequest(textOrId: "wulfs", pairing: "got.gothic"))
+        XCTAssertEqual(written.glyphs.compactMap(\.char).joined(), written.text)
+        XCTAssertEqual(written.glyphs.last?.inputSpan.start, 4)
+        XCTAssertEqual(written.glyphs.last?.inputSpan.end, 5)
+
+        let read = try wurda.read(ReadRequest(runes: "𐍅𐌿𐌻𐍆𐍃", pairing: "got.gothic"))
+        XCTAssertEqual(read.transliteration, "wulfs")
+    }
+
+    func testGothicReleasedPackHasNoVerses() throws {
+        let wurda = try Self.openGothicPack()
+        let dags = try wurda.paradigm("got/dags-1")
+        XCTAssertNil(dags.text)
+
+        func form(_ slot: String) throws -> ParadigmForm {
+            try XCTUnwrap(dags.rows.first(where: { $0.slot == slot })?.forms.first, slot)
+        }
+        let genitive = try form("Case=Gen|Number=Sing")
+        XCTAssertEqual(genitive.form, "dagis")
+        XCTAssertEqual(genitive.label.kind, .reconstructed)
+        XCTAssertNil(genitive.inText)
+
+        let hits = try wurda.search(SearchRequest(query: "wolf", language: "got", limit: 5))
+        XCTAssertEqual(hits.hits.first?.entryId, "got/wulfs-1")
+        let analysed = try wurda.analyse(AnalyseRequest(form: "dagis", language: "got"))
+        XCTAssertNil(analysed.analyses.first?.inText)
+    }
 }

@@ -22,7 +22,7 @@ Add the package in Xcode or in `Package.swift`:
 
 ```swift
 dependencies: [
-    .package(url: "https://github.com/andskur/wurda-swift", from: "0.8.0"),
+    .package(url: "https://github.com/andskur/wurda-swift", from: "0.9.0"),
 ]
 ```
 
@@ -45,13 +45,14 @@ WURDA_LOCAL_XCFRAMEWORK=1 WURDA_XCFRAMEWORK_PATH=LocalXCFramework/WurdaFFI.xcfra
 | `wurda-lexicon-gem-pro-2026.10.01-3.wpk` | Proto-Germanic (`gem-pro`) | `2026.10.01-3` (signed) | 4,766,611 B |
 | `wurda-lexicon-non-2026.12.25-4.wpk` | Old Norse (`non`) | `non-2026.12.25-4` (signed) | 4,963,611 B |
 | `wurda-lexicon-gmq-ogt-2026.12.25-4.wpk` | Old Gutnish (`gmq-ogt`), used beside Old Norse | `gmq-ogt-2026.12.25-4` (signed) | 256,212 B |
+| `wurda-lexicon-got-2026.12.26-1.wpk` | Gothic (`got`) | `got-2026.12.26-1` (signed) | 1,875,885 B |
 | `wurda-inscriptions-2026.12.20-1.wpk` | Elder Futhark inscriptions (Scandinavia) | `2026.12.20-1` (signed) | 213,032 B |
 | `wurda-inscriptions-continental-2026.12.25-1.wpk` | Elder Futhark inscriptions (continental) | `2026.12.25-1` (signed) | 150,585 B |
 | `wurda-inscriptions-viking-age-2026.12.25-4.wpk` | Viking Age Scandinavia inscriptions | `viking-age-2026.12.25-4` (signed) | 832,425 B |
 | `wurda-inscriptions-medieval-2026.12.25-4.wpk` | Medieval Scandinavia and North Atlantic inscriptions | `medieval-2026.12.25-4` (signed) | 402,333 B |
 | `wurda-inscriptions-gotland-medieval-2026.12.25-4.wpk` | Gotland medieval inscriptions | `gotland-medieval-2026.12.25-4` (signed) | 94,404 B |
 
-All eight packs are listed in `packs.json` with their SHA-256 digests. The Old Norse pack uses format 2.4 and requires `wurda 0.8.0` or newer. When the Old Gutnish pack (`gmq-ogt`) is opened with the Old Norse pack, `EntryDetail.regional` holds the words from Gotland that belong to an Old Norse word, with their places in *Guta lag* and *Guta saga*, and Gutnish words have their own entries with `EntryDetail.textEvidence`. With the Viking Age and medieval Gotland inscriptions packs open as well, `RegionalEvidence.carvedOn` counts the Gotland inscriptions that carry the word and lists its carved spellings.
+The signed packs are listed in `packs.json` with their SHA-256 digests. The Old Norse pack uses format 2.4 and requires `wurda 0.8.0` or newer. When the Old Gutnish pack (`gmq-ogt`) is opened with the Old Norse pack, `EntryDetail.regional` holds the words from Gotland that belong to an Old Norse word, with their places in *Guta lag* and *Guta saga*, and Gutnish words have their own entries with `EntryDetail.textEvidence`. With the Viking Age and medieval Gotland inscriptions packs open as well, `RegionalEvidence.carvedOn` counts the Gotland inscriptions that carry the word and lists its carved spellings.
 
 ### Opening one or several packs
 
@@ -115,6 +116,24 @@ for lang in catalog.languages {
 
 Staveless (Hälsinge) runes have no separate Unicode code points (L2/24-129). `ScriptSummary.fontNote` and `RuneVariantInfo.fontNote` report that apps need **BabelStone Runic Staveless** (OFL 1.1, mapping `m` to `U+16D8` and `R` to `U+16E6`) or another compatible staveless font to display staveless shapes. This package does not bundle any font.
 
+## Gothic
+
+Gothic has two variants: the Gothic alphabet (`got.gothic`, the default) and the Elder Futhark (`got.elder-futhark`, a convention of Wurda). `LanguageInfo.variants` puts a language's own writing before conventions. Gothic letters need a font with the Unicode Gothic block, such as Noto Sans Gothic, and lie outside the basic plane, so count `Character` or `unicodeScalars`, never UTF-16 units.
+
+The first published Gothic pack has no verses, and its table forms are reconstructed. With a pack that has verses, a table form that occurs in the Gothic Bible is `attested` and has `ParadigmForm.inText`:
+
+```swift
+let dags = try wurda.paradigm("got/dags-1")
+for form in dags.rows.flatMap(\.forms) {
+    if let place = form.inText, form.label.kind == .attested {
+        print(form.form, place.verses.first ?? "", place.fit) // .severalCells: the text does not tell the cells apart
+    }
+}
+print(dags.text?.edition ?? "") // Show the edition wherever verses are shown.
+```
+
+`fit == .severalWords` means that other words share the spelling, and the form stays reconstructed.
+
 ## Real Release Output Examples
 
 Captured with the released `wurda 0.8.0` CLI (`v0.8.0`) and signed `wurda-lexicon-non-2026.12.25-4.wpk` (SHA-256 `0d7d8b9046f40b0cece7599d86fd523925d25d41cf927aea564eb183ca245a64`):
@@ -170,7 +189,7 @@ Measured with `WurdaDemoTests.testMeasureOpenTimeAndMemory` (5 runs for median o
 
 `Example/WurdaDemo` provides a language picker (from `catalog().loadedLanguages`), search in both languages, an entry view showing dictionary sources, cross-language links (`non/ulfr-1` and `gem-pro/wulfaz-1`), inflection tables or missing-table reasons, and a runes view with all three Younger Futhark variants and the staveless font note. The name builder tab is Proto-Germanic only.
 
-The unsigned Old Norse preview pack is copied and opened **only in Debug builds**. Release builds exclude unsigned `.wpk` files in the `Copy Signed Packs` build phase and only call `Wurda(lexicon:inscriptions:verify: .signed)`.
+The signed Gothic pack is verified like the other lexicon packs. Release builds exclude unsigned `.wpk` files in the `Copy Signed Packs` build phase and only call `Wurda(lexicon:inscriptions:verify: .signed)`.
 
 ## Licences and Attribution
 
@@ -179,6 +198,7 @@ The unsigned Old Norse preview pack is copied and opened **only in Debug builds*
 - **Old Gutnish pack** (`wurda-lexicon-gmq-ogt-2026.12.25-4.wpk`): Public Domain text (Hugo Pipping, *Guta lag och Guta saga jämte ordbok*, 1905-1907) with English meanings by Wurda contributors, CC BY-SA 4.0.
 - **Old Norse pack** (`wurda-lexicon-non-2026.12.25-4.wpk`): CC BY-SA 4.0 (Wiktionary) and Geir T. Zoëga, *A Concise Dictionary of Old Icelandic* (Oxford: Clarendon Press, 1910, public domain book; scans by Sean Crist for the Germanic Lexicon Project; digital text via Northvegr, Tim Stridmann, and npm package `old-icelandic-zoega` 1.2.5; no licence is stated for the digital text).
 - **Inscriptions packs** (`2026.12.20-1`, `2026.12.25-1`, `viking-age-2026.12.25-4`, `medieval-2026.12.25-4`, `gotland-medieval-2026.12.25-4`): ODbL-1.0 AND DbCL-1.0. Required attribution: `Based on the Scandinavian Runic-text Database, Uppsala University (ODbL), https://www.uu.se/institution/nordiska-sprak/forskning/projekt/samnordisk-runtextdatabas`.
+- **Gothic lexicon pack** (`wurda-lexicon-got-2026.12.26-1.wpk`): CC BY-SA 4.0 (English Wiktionary contributors via kaikki.org, wiktextract; Tatu Ylonen, LREC 2022; and Wurda contributors). No Bible verses are included in this release.
 - **Optional staveless font** (not bundled): BabelStone Runic Staveless, SIL OFL 1.1.
 
 ## Development
@@ -193,7 +213,7 @@ swift package resolve --disable-keychain
 # Check that Models.swift matches the pinned wurda schemas
 node scripts/generate-models.mjs --check --schema-dir /path/to/wurda/schemas/cli
 
-# Run tests against all eight signed packs (fail if any pack is missing)
+# Run tests against all nine signed packs (fail if any pack is missing)
 WURDA_REQUIRE_ALL_PACKS=1 \
 CI=true \
 swift test --disable-keychain
