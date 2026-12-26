@@ -14,7 +14,7 @@ permissions:
   contents: read
 
 env:
-  WURDA_REF: "f24232fc622decd90fb592048b7d87d80a4777d1" # OLD-ENGLISH-STAGE-DEP
+  WURDA_REF: "a975db429d44a7b9c7307be444231d74fcb8be3d" # OLD-ENGLISH-STAGE-DEP
 
 jobs:
   checks:
