@@ -43,8 +43,17 @@ public struct LanguageInfo: Sendable, Equatable, Identifiable {
 
     public var id: String { code }
 
+    /// Pairings that the engine uses by default for languages with several.
+    private static let defaultPairings = [
+        "non": "non.younger-futhark.long-branch",
+        "got": "got.gothic",
+    ]
+
     /// The variant that the engine writes this language in by default, if any.
-    public var defaultVariant: RuneVariantInfo? { variants.first }
+    public var defaultVariant: RuneVariantInfo? {
+        let pairing = Self.defaultPairings[code]
+        return variants.first { $0.pairingId == pairing } ?? variants.first
+    }
 
     public init(
         code: String,
