@@ -17,7 +17,7 @@ final class WurdaDemoTests: XCTestCase {
         )
         #if DEBUG
         let oldNorseURL = Bundle.main.url(
-            forResource: "wurda-lexicon-non-2026.12.25-2",
+            forResource: "wurda-lexicon-non-2026.12.25-4",
             withExtension: "wpk"
         )
         #else

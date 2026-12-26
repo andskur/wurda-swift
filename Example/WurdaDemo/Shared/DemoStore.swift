@@ -102,7 +102,7 @@ final class DemoStore: ObservableObject {
             return URL(fileURLWithPath: envPath)
         }
         return Bundle.main.url(
-            forResource: "wurda-lexicon-non-2026.12.25-2",
+            forResource: "wurda-lexicon-non-2026.12.25-4",
             withExtension: "wpk"
         )
     }
@@ -114,7 +114,7 @@ final class DemoStore: ObservableObject {
             return URL(fileURLWithPath: envPath)
         }
         return Bundle.main.url(
-            forResource: "wurda-inscriptions-viking-age-2026.12.25-2",
+            forResource: "wurda-inscriptions-viking-age-2026.12.25-4",
             withExtension: "wpk"
         )
     }
@@ -126,7 +126,7 @@ final class DemoStore: ObservableObject {
             return URL(fileURLWithPath: envPath)
         }
         return Bundle.main.url(
-            forResource: "wurda-inscriptions-medieval-2026.12.25-1",
+            forResource: "wurda-inscriptions-medieval-2026.12.25-4",
             withExtension: "wpk"
         )
     }

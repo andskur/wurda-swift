@@ -28,47 +28,47 @@
   },
   "non": {
     "repo": "andskur/wurda-lexicon-data",
-    "tag": null,
+    "tag": "non-2026.12.25-4",
     "file": "wurda-lexicon-non-2026.12.25-4.wpk",
-    "sha256": null,
+    "sha256": "0d7d8b9046f40b0cece7599d86fd523925d25d41cf927aea564eb183ca245a64",
     "sig": "wurda-lexicon-non-2026.12.25-4.wpk.minisig",
-    "sigSha256": null,
+    "sigSha256": "a635412ba6ae02118b7f5a4f016555d666d23080e2b0bdd3bfbb3c100896ed77",
     "demo": false
   },
   "gmq-ogt": {
     "repo": "andskur/wurda-lexicon-data",
-    "tag": null,
+    "tag": "gmq-ogt-2026.12.25-4",
     "file": "wurda-lexicon-gmq-ogt-2026.12.25-4.wpk",
-    "sha256": null,
+    "sha256": "5a057c0e826dd998024508b45889b9d12a8788f72978df1f18f5c997a7b4c262",
     "sig": "wurda-lexicon-gmq-ogt-2026.12.25-4.wpk.minisig",
-    "sigSha256": null,
+    "sigSha256": "72fcb2cf7a6ea45c8f5b4cd3be90b00ac689e314b2afad04fc5be8bc35e0cbd2",
     "demo": false
   },
   "viking-age": {
     "repo": "andskur/wurda-inscriptions",
-    "tag": null,
+    "tag": "viking-age-2026.12.25-4",
     "file": "wurda-inscriptions-viking-age-2026.12.25-4.wpk",
-    "sha256": null,
+    "sha256": "8c60cfcde0e633cab8e75afb1ad0ac4910e09224ad95a978d9d64b4d0a11fe09",
     "sig": "wurda-inscriptions-viking-age-2026.12.25-4.wpk.minisig",
-    "sigSha256": null,
+    "sigSha256": "4eff317f55223bdf4748ad27d84a7f438df9d9daf7bfda9d8c62e82dba4cf2b7",
     "demo": false
   },
   "medieval": {
     "repo": "andskur/wurda-inscriptions",
-    "tag": null,
+    "tag": "medieval-2026.12.25-4",
     "file": "wurda-inscriptions-medieval-2026.12.25-4.wpk",
-    "sha256": null,
+    "sha256": "7fa0a02d6dc8eb174c8c8fe180922e97da0696fdda07da7bb9ac2a3526cac02b",
     "sig": "wurda-inscriptions-medieval-2026.12.25-4.wpk.minisig",
-    "sigSha256": null,
+    "sigSha256": "c87f0a20214e34280c158a53555a6b8adba77fff0ac0431985e6a4ca38b9e68d",
     "demo": false
   },
   "gotland-medieval": {
     "repo": "andskur/wurda-inscriptions",
-    "tag": null,
+    "tag": "gotland-medieval-2026.12.25-4",
     "file": "wurda-inscriptions-gotland-medieval-2026.12.25-4.wpk",
-    "sha256": null,
+    "sha256": "e0b69a7427c958a843d6b952f1bdf53c0ab7853249c29901e5ed9a28e558cced",
     "sig": "wurda-inscriptions-gotland-medieval-2026.12.25-4.wpk.minisig",
-    "sigSha256": null,
+    "sigSha256": "83e078efc43bb4b9dd3d604d072f28609111c93e104f3af07edf214f2a5ae8fc",
     "demo": false
   }
 }
