@@ -189,7 +189,7 @@ Measured with `WurdaDemoTests.testMeasureOpenTimeAndMemory` (5 runs for median o
 
 `Example/WurdaDemo` provides a language picker (from `catalog().loadedLanguages`), search in both languages, an entry view showing dictionary sources, cross-language links (`non/ulfr-1` and `gem-pro/wulfaz-1`), inflection tables or missing-table reasons, and a runes view with all three Younger Futhark variants and the staveless font note. The name builder tab is Proto-Germanic only.
 
-The unsigned Old Norse and Gothic preview packs are copied and opened **only in Debug builds**. Release builds exclude unsigned `.wpk` files in the `Copy Signed Packs` build phase and only call `Wurda(lexicon:inscriptions:verify: .signed)`.
+The unsigned Gothic preview pack is copied and opened **only in Debug builds**. Release builds exclude unsigned `.wpk` files in the `Copy Signed Packs` build phase and only call `Wurda(lexicon:inscriptions:verify: .signed)`.
 
 ## Licences and Attribution
 
