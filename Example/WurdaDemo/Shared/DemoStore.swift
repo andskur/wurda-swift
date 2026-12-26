@@ -30,8 +30,8 @@ final class DemoStore: ObservableObject {
         )
 
         #if DEBUG
-        let previewURLs = Self.debugPreviewPackURLs()
-        if !previewURLs.isEmpty {
+        let optionalLexiconURLs = Self.debugOptionalLexiconURLs()
+        if !optionalLexiconURLs.isEmpty {
             // Confirm the Proto-Germanic pack carries its signature before opening with .developmentOnly.
             let pgmcSigURL = URL(fileURLWithPath: pgmcURL.path + ".minisig")
             guard FileManager.default.fileExists(atPath: pgmcSigURL.path) else {
@@ -46,7 +46,7 @@ final class DemoStore: ObservableObject {
                 if let vikingURL = Self.debugVikingAgePackURL() { insURLs.append(vikingURL) }
                 if let medievalURL = Self.debugMedievalPackURL() { insURLs.append(medievalURL) }
                 let instance = try Wurda(
-                    lexicons: [pgmcURL, oldNorseURL] + Self.debugOldGutnishPackURLs() + Self.debugGothicPackURLs(),
+                    lexicons: [pgmcURL] + optionalLexiconURLs,
                     inscriptions: insURLs + Self.debugInscriptionsPackURLs(),
                     verify: .developmentOnly
                 )
@@ -77,6 +77,16 @@ final class DemoStore: ObservableObject {
     }
 
     #if DEBUG
+    /// Every dictionary found beside Proto-Germanic. Old Gutnish is only opened together with Old Norse.
+    private static func debugOptionalLexiconURLs() -> [URL] {
+        var urls: [URL] = []
+        if let oldNorseURL = debugOldNorsePackURL() {
+            urls.append(oldNorseURL)
+            urls += debugOldGutnishPackURLs()
+        }
+        return urls + debugGothicPackURLs()
+    }
+
     /// The optional Gothic dictionary, from the environment or the Debug bundle.
     private static func debugGothicPackURLs() -> [URL] {
         if let path = ProcessInfo.processInfo.environment["WURDA_GOTHIC_PACK"],
