@@ -14,7 +14,7 @@ permissions:
   contents: read
 
 env:
-  WURDA_TAG: "v0.7.0"
+  WURDA_TAG: "v0.8.0"
 
 jobs:
   checks:
@@ -41,11 +41,20 @@ jobs:
         with:
           node-version: 22
 
-      - name: Check generated Models.swift and wurda_ffi.swift
+      - name: Check generated Models.swift, schemas, and wurda_ffi.swift
         run: |
+          raw_base="https://raw.githubusercontent.com/andskur/wurda/${WURDA_TAG}"
+          curl --fail --location --silent --show-error \
+            "${raw_base}/schemas/cli/envelope.schema.json" \
+            --output /tmp/upstream_envelope.schema.json
+          diff -u /tmp/upstream_envelope.schema.json schemas/cli/envelope.schema.json
+          curl --fail --location --silent --show-error \
+            "${raw_base}/schemas/cli/requests.schema.json" \
+            --output /tmp/upstream_requests.schema.json
+          diff -u /tmp/upstream_requests.schema.json schemas/cli/requests.schema.json
           node scripts/generate-models.mjs --check
           curl --fail --location --silent --show-error \
-            "https://raw.githubusercontent.com/andskur/wurda/${WURDA_TAG}/swift/generated/wurda_ffi.swift" \
+            "${raw_base}/swift/generated/wurda_ffi.swift" \
             --output /tmp/upstream_wurda_ffi.swift
           diff -u /tmp/upstream_wurda_ffi.swift Sources/Wurda/wurda_ffi.swift
 
@@ -93,9 +102,10 @@ jobs:
       - name: Build and test Swift package (real packs and conformance vectors)
         env:
           CI: "true"
+          WURDA_REQUIRE_ALL_PACKS: "1"
         run: |
-          swift build
-          swift test
+          swift build --disable-keychain
+          swift test --disable-keychain
 
       - name: Build WurdaDemo for macOS
         run: |
@@ -103,6 +113,14 @@ jobs:
             -project Example/WurdaDemo/WurdaDemo.xcodeproj \
             -scheme WurdaDemo \
             -destination "platform=macOS" \
+            CODE_SIGNING_ALLOWED=NO
+
+      - name: Build WurdaDemo for iOS device
+        run: |
+          xcodebuild build \
+            -project Example/WurdaDemo/WurdaDemo.xcodeproj \
+            -scheme WurdaDemo \
+            -destination "generic/platform=iOS" \
             CODE_SIGNING_ALLOWED=NO
 
       - name: Test WurdaDemo on iPhone Simulator

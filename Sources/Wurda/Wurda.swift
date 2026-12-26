@@ -19,7 +19,7 @@ public final class Wurda: Sendable {
     private static let decoder = JSONDecoder()
     private static let encoder = JSONEncoder()
 
-    /// Opens a `Wurda` instance from local pack file URLs.
+    /// Opens a `Wurda` instance from one lexicon pack and an optional inscriptions pack.
     ///
     /// When `verify` is `.signed` (the default), each pack must have a sibling
     /// `<filename>.minisig` file that verifies against the built-in release public key
@@ -27,20 +27,39 @@ public final class Wurda: Sendable {
     /// throws a `WurdaError` with code `.signature`.
     ///
     /// When `verify` is `.developmentOnly`, unsigned packs may open with a warning
-    /// printed to stderr.
+    /// printed to stderr. Any pack that has a sibling `.minisig` is still verified.
     public convenience init(
         lexicon: URL,
         inscriptions: URL? = nil,
         verify: Verification = .signed
     ) throws {
-        let lexiconData = try Self.loadAndVerifyPack(at: lexicon, verify: verify)
+        try self.init(lexicons: [lexicon], inscriptions: inscriptions, verify: verify)
+    }
+
+    /// Opens a `Wurda` instance from one or more lexicon packs (one per language)
+    /// and an optional inscriptions pack.
+    ///
+    /// Each pack is verified by its own sibling `<filename>.minisig` file when `verify`
+    /// is `.signed` (the default). When `verify` is `.developmentOnly`, any pack with a
+    /// sibling `.minisig` is still verified, and unsigned packs print a warning to stderr.
+    /// Passing two lexicon packs that cover the same language throws a `WurdaError` with
+    /// `code == .duplicateLanguage`.
+    ///
+    /// `Wurda` is immutable once opened. To add a second language pack downloaded at
+    /// runtime, verify the new pack and create a new `Wurda` instance with all pack URLs.
+    public convenience init(
+        lexicons: [URL],
+        inscriptions: URL? = nil,
+        verify: Verification = .signed
+    ) throws {
+        let lexiconData = try lexicons.map { try Self.loadAndVerifyPack(at: $0, verify: verify) }
         let inscriptionsData: Data?
         if let inscriptionsURL = inscriptions {
             inscriptionsData = try Self.loadAndVerifyPack(at: inscriptionsURL, verify: verify)
         } else {
             inscriptionsData = nil
         }
-        try self.init(packs: [lexiconData], inscriptions: inscriptionsData)
+        try self.init(packs: lexiconData, inscriptions: inscriptionsData)
     }
 
     /// Opens a `Wurda` instance from a lexicon pack URL and multiple inscriptions pack URLs.
@@ -49,9 +68,21 @@ public final class Wurda: Sendable {
         inscriptions: [URL],
         verify: Verification = .signed
     ) throws {
-        let lexiconData = try Self.loadAndVerifyPack(at: lexicon, verify: verify)
+        try self.init(lexicons: [lexicon], inscriptions: inscriptions, verify: verify)
+    }
+
+    /// Opens a `Wurda` instance from one or more lexicon packs (one per language) and
+    /// multiple inscriptions pack URLs.
+    ///
+    /// Signatures are checked for every pack as in the initializers above.
+    public convenience init(
+        lexicons: [URL],
+        inscriptions: [URL],
+        verify: Verification = .signed
+    ) throws {
+        let lexiconData = try lexicons.map { try Self.loadAndVerifyPack(at: $0, verify: verify) }
         let inscriptionsData = try inscriptions.map { try Self.loadAndVerifyPack(at: $0, verify: verify) }
-        try self.init(packs: [lexiconData], inscriptions: inscriptionsData)
+        try self.init(packs: lexiconData, inscriptions: inscriptionsData)
     }
 
     /// Opens a `Wurda` instance from raw pack bytes.
@@ -205,6 +236,11 @@ public final class Wurda: Sendable {
         try callEncoded("attests", idOrLemma)
     }
 
+    /// Returns accepted attesting inscriptions matching optional filters and pagination.
+    public func attestations(_ request: AttestsRequest) throws -> AttestsResult {
+        try callEncoded("attests", request)
+    }
+
     /// Returns full details for an inscription by stable ID, signum, Rundata signum, or alternate signum.
     public func inscription(_ idOrSignum: String) throws -> InscriptionResult {
         try callEncoded("inscription", idOrSignum)
@@ -226,6 +262,16 @@ public final class Wurda: Sendable {
             return try callEncoded("name_elements", ["language": language])
         }
         return try callNoArg("name_elements")
+    }
+
+    /// Checks alliterative metre rules for a poem, words, or inscription.
+    public func metre(_ request: MetreRequest) throws -> MetreResult {
+        try callEncoded("metre", request)
+    }
+
+    /// Lists all supported poetic metres in the loaded Prosody rule pack.
+    public func metres() throws -> MetreListResult {
+        try callNoArg("metres")
     }
 
     /// Verifies a release manifest, its `.minisig`, a `.wpk` pack, and its `.minisig`
@@ -324,7 +370,17 @@ public final class Wurda: Sendable {
             }
             _ = try verifyPack(data, signature: sigText)
         case .developmentOnly:
-            if sigExists, let sigText = try? String(contentsOf: sigURL, encoding: .utf8) {
+            if sigExists {
+                let sigText: String
+                do {
+                    sigText = try String(contentsOf: sigURL, encoding: .utf8)
+                } catch {
+                    throw WurdaError(
+                        code: .signature,
+                        message: "failed to read signature file '\(sigURL.lastPathComponent)': \(error.localizedDescription)",
+                        details: emptyDetails()
+                    )
+                }
                 _ = try verifyPack(data, signature: sigText)
             } else {
                 let message = "warning: unsigned pack '\(url.path)' loaded without .minisig signature\n"
