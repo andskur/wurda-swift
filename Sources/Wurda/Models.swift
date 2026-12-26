@@ -1807,6 +1807,7 @@ public struct EntryDetail: Codable, Sendable, Equatable {
     public let attestations: [Attestation]?
     public let carvedOn: CarvedOnSummary?
     public let noTableReason: String?
+    public let otherSpellings: [String]?
     public let crossLinks: [CrossLinkInfo]?
     public let inText: TextOccurrence?
     public let regional: [RegionalEvidence]?
@@ -1830,6 +1831,7 @@ public struct EntryDetail: Codable, Sendable, Equatable {
         attestations: [Attestation]? = nil,
         carvedOn: CarvedOnSummary? = nil,
         noTableReason: String? = nil,
+        otherSpellings: [String]? = nil,
         crossLinks: [CrossLinkInfo]? = nil,
         inText: TextOccurrence? = nil,
         regional: [RegionalEvidence]? = nil,
@@ -1852,6 +1854,7 @@ public struct EntryDetail: Codable, Sendable, Equatable {
         self.attestations = attestations
         self.carvedOn = carvedOn
         self.noTableReason = noTableReason
+        self.otherSpellings = otherSpellings
         self.crossLinks = crossLinks
         self.inText = inText
         self.regional = regional
@@ -1876,6 +1879,7 @@ public struct EntryDetail: Codable, Sendable, Equatable {
         case attestations
         case carvedOn = "carved_on"
         case noTableReason = "no_table_reason"
+        case otherSpellings = "other_spellings"
         case crossLinks = "cross_links"
         case inText = "in_text"
         case regional
@@ -1901,6 +1905,7 @@ public struct EntryDetail: Codable, Sendable, Equatable {
         self.attestations = try container.decodeIfPresent([Attestation].self, forKey: .attestations)
         self.carvedOn = try container.decodeIfPresent(CarvedOnSummary.self, forKey: .carvedOn)
         self.noTableReason = try container.decodeIfPresent(String.self, forKey: .noTableReason)
+        self.otherSpellings = try container.decodeIfPresent([String].self, forKey: .otherSpellings)
         self.crossLinks = try container.decodeIfPresent([CrossLinkInfo].self, forKey: .crossLinks)
         self.inText = try container.decodeIfPresent(TextOccurrence.self, forKey: .inText)
         self.regional = try container.decodeIfPresent([RegionalEvidence].self, forKey: .regional)
@@ -1926,6 +1931,7 @@ public struct EntryDetail: Codable, Sendable, Equatable {
         try container.encodeIfPresent(attestations, forKey: .attestations)
         try container.encodeIfPresent(carvedOn, forKey: .carvedOn)
         try container.encodeIfPresent(noTableReason, forKey: .noTableReason)
+        try container.encodeIfPresent(otherSpellings, forKey: .otherSpellings)
         try container.encodeIfPresent(crossLinks, forKey: .crossLinks)
         try container.encodeIfPresent(inText, forKey: .inText)
         try container.encodeIfPresent(regional, forKey: .regional)
@@ -8046,119 +8052,6 @@ public struct VariantRendering: Codable, Sendable, Equatable {
     }
 }
 
-public enum TextOccurrenceFit: Codable, Sendable, Equatable, Hashable {
-    case exact
-    case severalCells
-    case severalWords
-    case unknown(String)
-
-    public var rawValue: String {
-        switch self {
-        case .exact: return "exact"
-        case .severalCells: return "several_cells"
-        case .severalWords: return "several_words"
-        case .unknown(let raw): return raw
-        }
-    }
-
-    public init(rawValue: String) {
-        switch rawValue {
-        case "exact": self = .exact
-        case "several_cells": self = .severalCells
-        case "several_words": self = .severalWords
-        default: self = .unknown(rawValue)
-        }
-    }
-
-    public init(from decoder: Decoder) throws {
-        let container = try decoder.singleValueContainer()
-        self.init(rawValue: try container.decode(String.self))
-    }
-
-    public func encode(to encoder: Encoder) throws {
-        var container = encoder.singleValueContainer()
-        try container.encode(rawValue)
-    }
-}
-
-public struct TextOccurrence: Codable, Sendable, Equatable {
-    public let text: String
-    public let verses: [String]
-    public let places: Int
-    public let fit: TextOccurrenceFit
-
-    public init(
-        text: String,
-        verses: [String],
-        places: Int,
-        fit: TextOccurrenceFit
-    ) {
-        self.text = text
-        self.verses = verses
-        self.places = places
-        self.fit = fit
-    }
-
-    public enum CodingKeys: String, CodingKey {
-        case text
-        case verses
-        case places
-        case fit
-    }
-
-    public init(from decoder: Decoder) throws {
-        let container = try decoder.container(keyedBy: CodingKeys.self)
-        self.text = try container.decode(String.self, forKey: .text)
-        self.verses = try container.decode([String].self, forKey: .verses)
-        self.places = try container.decode(Int.self, forKey: .places)
-        self.fit = try container.decode(TextOccurrenceFit.self, forKey: .fit)
-    }
-
-    public func encode(to encoder: Encoder) throws {
-        var container = encoder.container(keyedBy: CodingKeys.self)
-        try container.encode(text, forKey: .text)
-        try container.encode(verses, forKey: .verses)
-        try container.encode(places, forKey: .places)
-        try container.encode(fit, forKey: .fit)
-    }
-}
-
-public struct TextSource: Codable, Sendable, Equatable {
-    public let name: String
-    public let edition: String
-    public let url: String
-
-    public init(
-        name: String,
-        edition: String,
-        url: String
-    ) {
-        self.name = name
-        self.edition = edition
-        self.url = url
-    }
-
-    public enum CodingKeys: String, CodingKey {
-        case name
-        case edition
-        case url
-    }
-
-    public init(from decoder: Decoder) throws {
-        let container = try decoder.container(keyedBy: CodingKeys.self)
-        self.name = try container.decode(String.self, forKey: .name)
-        self.edition = try container.decode(String.self, forKey: .edition)
-        self.url = try container.decode(String.self, forKey: .url)
-    }
-
-    public func encode(to encoder: Encoder) throws {
-        var container = encoder.container(keyedBy: CodingKeys.self)
-        try container.encode(name, forKey: .name)
-        try container.encode(edition, forKey: .edition)
-        try container.encode(url, forKey: .url)
-    }
-}
-
 public struct Coordinates: Codable, Sendable, Equatable {
     public let lat: Double
     public let lon: Double
@@ -8321,6 +8214,119 @@ public struct InscriptionSectionInfo: Codable, Sendable, Equatable {
         try container.encodeIfPresent(variantGroup, forKey: .variantGroup)
         try container.encode(period, forKey: .period)
         try container.encode(lines, forKey: .lines)
+    }
+}
+
+public enum TextOccurrenceFit: Codable, Sendable, Equatable, Hashable {
+    case exact
+    case severalCells
+    case severalWords
+    case unknown(String)
+
+    public var rawValue: String {
+        switch self {
+        case .exact: return "exact"
+        case .severalCells: return "several_cells"
+        case .severalWords: return "several_words"
+        case .unknown(let raw): return raw
+        }
+    }
+
+    public init(rawValue: String) {
+        switch rawValue {
+        case "exact": self = .exact
+        case "several_cells": self = .severalCells
+        case "several_words": self = .severalWords
+        default: self = .unknown(rawValue)
+        }
+    }
+
+    public init(from decoder: Decoder) throws {
+        let container = try decoder.singleValueContainer()
+        self.init(rawValue: try container.decode(String.self))
+    }
+
+    public func encode(to encoder: Encoder) throws {
+        var container = encoder.singleValueContainer()
+        try container.encode(rawValue)
+    }
+}
+
+public struct TextOccurrence: Codable, Sendable, Equatable {
+    public let text: String
+    public let verses: [String]
+    public let places: Int
+    public let fit: TextOccurrenceFit
+
+    public init(
+        text: String,
+        verses: [String],
+        places: Int,
+        fit: TextOccurrenceFit
+    ) {
+        self.text = text
+        self.verses = verses
+        self.places = places
+        self.fit = fit
+    }
+
+    public enum CodingKeys: String, CodingKey {
+        case text
+        case verses
+        case places
+        case fit
+    }
+
+    public init(from decoder: Decoder) throws {
+        let container = try decoder.container(keyedBy: CodingKeys.self)
+        self.text = try container.decode(String.self, forKey: .text)
+        self.verses = try container.decode([String].self, forKey: .verses)
+        self.places = try container.decode(Int.self, forKey: .places)
+        self.fit = try container.decode(TextOccurrenceFit.self, forKey: .fit)
+    }
+
+    public func encode(to encoder: Encoder) throws {
+        var container = encoder.container(keyedBy: CodingKeys.self)
+        try container.encode(text, forKey: .text)
+        try container.encode(verses, forKey: .verses)
+        try container.encode(places, forKey: .places)
+        try container.encode(fit, forKey: .fit)
+    }
+}
+
+public struct TextSource: Codable, Sendable, Equatable {
+    public let name: String
+    public let edition: String
+    public let url: String
+
+    public init(
+        name: String,
+        edition: String,
+        url: String
+    ) {
+        self.name = name
+        self.edition = edition
+        self.url = url
+    }
+
+    public enum CodingKeys: String, CodingKey {
+        case name
+        case edition
+        case url
+    }
+
+    public init(from decoder: Decoder) throws {
+        let container = try decoder.container(keyedBy: CodingKeys.self)
+        self.name = try container.decode(String.self, forKey: .name)
+        self.edition = try container.decode(String.self, forKey: .edition)
+        self.url = try container.decode(String.self, forKey: .url)
+    }
+
+    public func encode(to encoder: Encoder) throws {
+        var container = encoder.container(keyedBy: CodingKeys.self)
+        try container.encode(name, forKey: .name)
+        try container.encode(edition, forKey: .edition)
+        try container.encode(url, forKey: .url)
     }
 }
 
