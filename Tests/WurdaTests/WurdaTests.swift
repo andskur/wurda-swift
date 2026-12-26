@@ -1058,22 +1058,20 @@ final class WurdaTests: XCTestCase {
 
     // MARK: - Gothic
 
-    /// The small pack that `wasm/tests/build-gothic-fixture.mjs` in wurda builds.
-    private static func openGothicFixture() throws -> Wurda {
-        let env = ProcessInfo.processInfo.environment
-        guard let path = env["WURDA_GOTHIC_FIXTURE_PACK"], !path.isEmpty else {
-            let msg = "Set WURDA_GOTHIC_FIXTURE_PACK to the built Gothic fixture .wpk path."
-            if env["CI"] == "true" {
-                XCTFail(msg)
-                throw MissingPacksError(description: msg)
-            }
-            throw XCTSkip(msg)
+    private static func openGothicPack() throws -> Wurda {
+        let dir = try packsDirectory()
+        let entry = packEntry("got")
+        let url = dir.appendingPathComponent(entry.file)
+        guard FileManager.default.fileExists(atPath: url.path) else {
+            let msg = "Required signed pack 'got' (\(entry.file)) not found at \(url.path). Run scripts/fetch-packs.sh first."
+            XCTFail(msg)
+            throw MissingPacksError(description: msg)
         }
-        return try Wurda(packs: [Data(contentsOf: URL(fileURLWithPath: path))])
+        return try Wurda(lexicons: [url], verify: .signed)
     }
 
     func testCatalogPutsTheGothicAlphabetFirst() throws {
-        let gothic = try XCTUnwrap(Self.openGothicFixture().catalog().language("got"))
+        let gothic = try XCTUnwrap(Self.openGothicPack().catalog().language("got"))
         XCTAssertEqual(gothic.name, "Gothic")
         XCTAssertTrue(gothic.hasLoadedPack)
         XCTAssertEqual(gothic.variants.map(\.pairingId), ["got.gothic", "got.elder-futhark"])
@@ -1083,7 +1081,7 @@ final class WurdaTests: XCTestCase {
     }
 
     func testGothicEntryHasBothScripts() throws {
-        let wurda = try Self.openGothicFixture()
+        let wurda = try Self.openGothicPack()
         guard case .found(let wulfs) = try wurda.entry(EntryRequest(idOrLemma: "got/wulfs-1", withRunes: true)) else {
             XCTFail("Expected .found for got/wulfs-1")
             return
@@ -1102,28 +1100,23 @@ final class WurdaTests: XCTestCase {
         XCTAssertEqual(read.transliteration, "wulfs")
     }
 
-    func testGothicFormsCarryTheirVerse() throws {
-        let wurda = try Self.openGothicFixture()
+    func testGothicReleasedPackHasNoVerses() throws {
+        let wurda = try Self.openGothicPack()
         let dags = try wurda.paradigm("got/dags-1")
-        XCTAssertEqual(dags.text?.name, "Gothic Bible")
-        XCTAssertEqual(dags.text?.url, "https://www.wulfila.be/gothic/")
+        XCTAssertNil(dags.text)
 
         func form(_ slot: String) throws -> ParadigmForm {
             try XCTUnwrap(dags.rows.first(where: { $0.slot == slot })?.forms.first, slot)
         }
         let genitive = try form("Case=Gen|Number=Sing")
         XCTAssertEqual(genitive.form, "dagis")
-        XCTAssertEqual(genitive.label.kind, .attested)
-        XCTAssertEqual(genitive.inText?.verses, ["John 11:9"])
-        XCTAssertEqual(genitive.inText?.fit, .exact)
-
-        // One spelling for several cells: attested, but the text does not tell the cells apart.
-        XCTAssertEqual(try form("Case=Acc|Number=Sing").inText?.fit, .severalCells)
+        XCTAssertEqual(genitive.label.kind, .reconstructed)
+        XCTAssertNil(genitive.inText)
 
         let hits = try wurda.search(SearchRequest(query: "wolf", language: "got", limit: 5))
         XCTAssertEqual(hits.hits.first?.entryId, "got/wulfs-1")
         let analysed = try wurda.analyse(AnalyseRequest(form: "dagis", language: "got"))
-        XCTAssertEqual(analysed.analyses.first?.inText?.verses, ["John 11:9"])
+        XCTAssertNil(analysed.analyses.first?.inText)
     }
 
     // MARK: - Old English
