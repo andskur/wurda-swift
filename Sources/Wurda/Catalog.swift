@@ -145,16 +145,21 @@ extension Wurda {
             }
         }
 
-        // A language's own writing comes before spellings that are only a convention, such as the
-        // Gothic alphabet before Gothic in runes. The engine lists pairings by id.
+        // The engine lists pairings by id. A language's own writing comes before spellings that are
+        // only a convention, such as the Gothic alphabet before Gothic in runes, and the medieval
+        // runes come after the older Younger Futhark.
+        func rank(_ variant: RuneVariantInfo) -> Int {
+            if variant.basis.kind == "convention" { return 2 }
+            return variant.scriptId == "medieval-runes" ? 1 : 0
+        }
         let languages = languageOrder.map { code in
             let variants = variantsByLanguage[code] ?? []
+            let ordered = (0...2).flatMap { place in variants.filter { rank($0) == place } }
             return LanguageInfo(
                 code: code,
                 name: names[code] ?? code,
                 hasLoadedPack: loadedLanguageCodes.contains(code),
-                variants: variants.filter { $0.basis.kind != "convention" }
-                    + variants.filter { $0.basis.kind == "convention" }
+                variants: ordered
             )
         }
 

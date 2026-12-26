@@ -14,7 +14,7 @@ permissions:
   contents: read
 
 env:
-  WURDA_REF: "92b48f5ee639a265929570e675331cffb5c50206" # OLD-ENGLISH-STAGE-DEP
+  WURDA_REF: "f26645fefc944a94ecdaa16575384b4de6dab6dc" # OLD-ENGLISH-STAGE-DEP
 
 jobs:
   checks:
@@ -43,7 +43,7 @@ jobs:
 
       - name: Check generated Models.swift, schemas, and wurda_ffi.swift
         run: |
-          # OLD-NORSE-STAGE-DEP: compare against pinned wurda old-norse commit
+          # OLD-ENGLISH-STAGE-DEP: compare against the pinned wurda commit
           raw_base="https://raw.githubusercontent.com/andskur/wurda/${WURDA_REF}"
           curl --fail --location --silent --show-error \
             "${raw_base}/schemas/cli/envelope.schema.json" \
@@ -69,7 +69,7 @@ jobs:
         with:
           persist-credentials: false
 
-      - name: Checkout pinned wurda source # OLD-NORSE-STAGE-DEP
+      - name: Checkout pinned wurda source # OLD-ENGLISH-STAGE-DEP
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           repository: andskur/wurda
@@ -82,26 +82,26 @@ jobs:
           xcodebuild -version
           xcodebuild -showsdks
 
-      - name: Read toolchain pin # OLD-NORSE-STAGE-DEP
+      - name: Read toolchain pin # OLD-ENGLISH-STAGE-DEP
         id: pin
         run: |
           channel=$(sed -nE 's/^[[:space:]]*channel[[:space:]]*=[[:space:]]*"([^"]+)".*/\1/p' .wurda-src/rust-toolchain.toml | head -n 1)
           test -n "$channel"
           echo "channel=$channel" >> "$GITHUB_OUTPUT"
 
-      - name: Install Rust toolchain and Apple targets # OLD-NORSE-STAGE-DEP
+      - name: Install Rust toolchain and Apple targets # OLD-ENGLISH-STAGE-DEP
         uses: dtolnay/rust-toolchain@d915a31d3cb64096b97269d1c7dd6373c82e7d31 # master
         with:
           toolchain: ${{ steps.pin.outputs.channel }}
           targets: aarch64-apple-ios,aarch64-apple-ios-sim,x86_64-apple-ios,aarch64-apple-darwin,x86_64-apple-darwin,aarch64-apple-watchos,aarch64-apple-watchos-sim
 
-      - name: Cache Rust build artifacts # OLD-NORSE-STAGE-DEP
+      - name: Cache Rust build artifacts # OLD-ENGLISH-STAGE-DEP
         uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
         with:
           workspaces: |
             .wurda-src -> target
             .wurda-src/swift -> ../target-swift
-          shared-key: "wurda-swift-old-norse-ffi"
+          shared-key: "wurda-swift-old-english-ffi"
 
       - name: Setup Node.js 22
         uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4
@@ -111,14 +111,14 @@ jobs:
       - name: Fetch signed data packs
         run: ./scripts/fetch-packs.sh
 
-      - name: Build local WurdaFFI.xcframework and check size gate # OLD-NORSE-STAGE-DEP
+      - name: Build local WurdaFFI.xcframework and check size gate # OLD-ENGLISH-STAGE-DEP
         working-directory: .wurda-src
         env:
           CARGO_TARGET_DIR: ${{ github.workspace }}/.wurda-src/target-swift
         run: |
           ./swift/scripts/build-xcframework.sh "${GITHUB_WORKSPACE}/.wurda-src/target-swift/xcframework"
           zip_bytes=$(stat -f%z "${GITHUB_WORKSPACE}/.wurda-src/target-swift/xcframework/WurdaFFI.xcframework.zip")
-          gate_bytes=17450000
+          gate_bytes=10500000
           echo "WurdaFFI.xcframework.zip: ${zip_bytes} B (gate <= ${gate_bytes} B)"
           test "${zip_bytes}" -le "${gate_bytes}"
           rm -rf "${GITHUB_WORKSPACE}/LocalXCFramework/WurdaFFI.xcframework"
@@ -127,7 +127,7 @@ jobs:
           echo "WURDA_LOCAL_XCFRAMEWORK=1" >> "$GITHUB_ENV"
           echo "WURDA_XCFRAMEWORK_PATH=LocalXCFramework/WurdaFFI.xcframework" >> "$GITHUB_ENV"
 
-      - name: Build fixture pack from pinned wurda CLI # OLD-NORSE-STAGE-DEP
+      - name: Build fixture pack from pinned wurda CLI # OLD-ENGLISH-STAGE-DEP
         working-directory: .wurda-src
         run: |
           mkdir -p /tmp/wurda-ci
@@ -141,6 +141,7 @@ jobs:
       - name: Build and test Swift package (real packs and conformance vectors)
         env:
           CI: "true"
+          WURDA_REQUIRE_ALL_PACKS: "1"
         run: |
           swift build --disable-keychain
           swift test --disable-keychain

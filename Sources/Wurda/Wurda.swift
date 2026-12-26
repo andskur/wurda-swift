@@ -68,9 +68,21 @@ public final class Wurda: Sendable {
         inscriptions: [URL],
         verify: Verification = .signed
     ) throws {
-        let lexiconData = try Self.loadAndVerifyPack(at: lexicon, verify: verify)
+        try self.init(lexicons: [lexicon], inscriptions: inscriptions, verify: verify)
+    }
+
+    /// Opens a `Wurda` instance from one or more lexicon packs (one per language) and
+    /// multiple inscriptions pack URLs.
+    ///
+    /// Signatures are checked for every pack as in the initializers above.
+    public convenience init(
+        lexicons: [URL],
+        inscriptions: [URL],
+        verify: Verification = .signed
+    ) throws {
+        let lexiconData = try lexicons.map { try Self.loadAndVerifyPack(at: $0, verify: verify) }
         let inscriptionsData = try inscriptions.map { try Self.loadAndVerifyPack(at: $0, verify: verify) }
-        try self.init(packs: [lexiconData], inscriptions: inscriptionsData)
+        try self.init(packs: lexiconData, inscriptions: inscriptionsData)
     }
 
     /// Opens a `Wurda` instance from raw pack bytes.
@@ -222,6 +234,11 @@ public final class Wurda: Sendable {
     /// Returns accepted attesting inscriptions for an entry ID or headword lemma.
     public func attestations(_ idOrLemma: String) throws -> AttestsResult {
         try callEncoded("attests", idOrLemma)
+    }
+
+    /// Returns accepted attesting inscriptions matching optional filters and pagination.
+    public func attestations(_ request: AttestsRequest) throws -> AttestsResult {
+        try callEncoded("attests", request)
     }
 
     /// Returns full details for an inscription by stable ID, signum, Rundata signum, or alternate signum.

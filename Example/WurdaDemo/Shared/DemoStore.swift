@@ -30,8 +30,7 @@ final class DemoStore: ObservableObject {
         )
 
         #if DEBUG
-        let previewURLs = Self.debugPreviewPackURLs()
-        if !previewURLs.isEmpty {
+        if let oldNorseURL = Self.debugOldNorsePackURL() {
             // Confirm the Proto-Germanic pack carries its signature before opening with .developmentOnly.
             let pgmcSigURL = URL(fileURLWithPath: pgmcURL.path + ".minisig")
             guard FileManager.default.fileExists(atPath: pgmcSigURL.path) else {
@@ -41,9 +40,14 @@ final class DemoStore: ObservableObject {
                 return
             }
             do {
+                var insURLs: [URL] = []
+                if let inscriptionsURL { insURLs.append(inscriptionsURL) }
+                if let vikingURL = Self.debugVikingAgePackURL() { insURLs.append(vikingURL) }
+                if let medievalURL = Self.debugMedievalPackURL() { insURLs.append(medievalURL) }
                 let instance = try Wurda(
-                    lexicons: [pgmcURL] + previewURLs,
-                    inscriptions: inscriptionsURL,
+                    lexicons: [pgmcURL, oldNorseURL] + Self.debugOldGutnishPackURLs()
+                        + Self.debugGothicPackURLs() + Self.debugOldEnglishPackURLs(),
+                    inscriptions: insURLs + Self.debugInscriptionsPackURLs(),
                     verify: .developmentOnly
                 )
                 wurda = instance
@@ -73,21 +77,78 @@ final class DemoStore: ObservableObject {
     }
 
     #if DEBUG
-    /// Unsigned Old Norse, Gothic and Old English preview packs, from the environment or the Debug bundle.
-    private static func debugPreviewPackURLs() -> [URL] {
-        let packs = [
-            ("WURDA_OLD_NORSE_PACK", "wurda-lexicon-non-2026.12.24-1"),
-            ("WURDA_GOTHIC_PACK", "wurda-lexicon-got-2026.12.25-1"),
-            ("WURDA_OLD_ENGLISH_PACK", "wurda-lexicon-ang-2026.12.25-1"),
-        ]
-        return packs.compactMap { variable, name in
-            if let path = ProcessInfo.processInfo.environment[variable],
-               !path.isEmpty,
-               FileManager.default.fileExists(atPath: path) {
-                return URL(fileURLWithPath: path)
-            }
-            return Bundle.main.url(forResource: name, withExtension: "wpk")
+    /// The optional Gothic dictionary, from the environment or the Debug bundle.
+    private static func debugGothicPackURLs() -> [URL] {
+        if let path = ProcessInfo.processInfo.environment["WURDA_GOTHIC_PACK"],
+           !path.isEmpty,
+           FileManager.default.fileExists(atPath: path) {
+            return [URL(fileURLWithPath: path)]
         }
+        return [Bundle.main.url(forResource: "wurda-lexicon-got-2026.12.26-1", withExtension: "wpk")].compactMap { $0 }
+    }
+
+    /// The optional Old English dictionary, from the environment or the Debug bundle.
+    private static func debugOldEnglishPackURLs() -> [URL] {
+        if let path = ProcessInfo.processInfo.environment["WURDA_OLD_ENGLISH_PACK"],
+           !path.isEmpty,
+           FileManager.default.fileExists(atPath: path) {
+            return [URL(fileURLWithPath: path)]
+        }
+        return [Bundle.main.url(forResource: "wurda-lexicon-ang-2026.12.26-1", withExtension: "wpk")].compactMap { $0 }
+    }
+
+    /// The optional words from Gotland, shown beside Old Norse.
+    private static func debugOldGutnishPackURLs() -> [URL] {
+        guard let path = ProcessInfo.processInfo.environment["WURDA_OLD_GUTNISH_PACK"],
+              FileManager.default.fileExists(atPath: path) else {
+            return []
+        }
+        return [URL(fileURLWithPath: path)]
+    }
+
+    /// More inscriptions packs, such as the Viking Age and medieval Gotland ones,
+    /// as paths separated by colons.
+    private static func debugInscriptionsPackURLs() -> [URL] {
+        let paths = ProcessInfo.processInfo.environment["WURDA_INSCRIPTIONS_PACKS"] ?? ""
+        return paths.split(separator: ":")
+            .map { URL(fileURLWithPath: String($0)) }
+            .filter { FileManager.default.fileExists(atPath: $0.path) }
+    }
+
+    private static func debugOldNorsePackURL() -> URL? {
+        if let envPath = ProcessInfo.processInfo.environment["WURDA_OLD_NORSE_PACK"],
+           !envPath.isEmpty,
+           FileManager.default.fileExists(atPath: envPath) {
+            return URL(fileURLWithPath: envPath)
+        }
+        return Bundle.main.url(
+            forResource: "wurda-lexicon-non-2026.12.25-4",
+            withExtension: "wpk"
+        )
+    }
+
+    private static func debugVikingAgePackURL() -> URL? {
+        if let envPath = ProcessInfo.processInfo.environment["WURDA_VIKING_AGE_PACK"],
+           !envPath.isEmpty,
+           FileManager.default.fileExists(atPath: envPath) {
+            return URL(fileURLWithPath: envPath)
+        }
+        return Bundle.main.url(
+            forResource: "wurda-inscriptions-viking-age-2026.12.25-4",
+            withExtension: "wpk"
+        )
+    }
+
+    private static func debugMedievalPackURL() -> URL? {
+        if let envPath = ProcessInfo.processInfo.environment["WURDA_MEDIEVAL_PACK"],
+           !envPath.isEmpty,
+           FileManager.default.fileExists(atPath: envPath) {
+            return URL(fileURLWithPath: envPath)
+        }
+        return Bundle.main.url(
+            forResource: "wurda-inscriptions-medieval-2026.12.25-4",
+            withExtension: "wpk"
+        )
     }
     #endif
 }
