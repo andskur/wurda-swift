@@ -14,7 +14,7 @@ permissions:
   contents: read
 
 env:
-  WURDA_REF: "a75e32af562526813ac9082dba442576adb9dbaa" # GOTHIC-STAGE-DEP
+  WURDA_REF: "e2e1d414bd3270d27df17a22016a15026fcbed53" # GOTHIC-STAGE-DEP
 
 jobs:
   checks:
