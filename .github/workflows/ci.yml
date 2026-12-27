@@ -134,7 +134,7 @@ jobs:
   swift-and-demo:
     name: Swift Package, Conformance, and Demo Builds
     needs: schedule-gate
-    if: always() && needs.schedule-gate.outputs.skip != 'true'
+    if: "!cancelled() && needs.schedule-gate.outputs.skip != 'true'"
     runs-on: xcode-27
     timeout-minutes: 60
     steps:
@@ -157,47 +157,6 @@ jobs:
         run: |
           xcodebuild -version
           xcodebuild -showsdks
-
-      - name: Select simulators and start booting in background
-        if: steps.green.outputs.hit != 'true'
-        id: sims
-        run: |
-          sim_id=$(xcrun simctl list devices available -j | python3 -c '
-          import json, sys
-          data = json.load(sys.stdin)["devices"]
-          for rt, devs in sorted(data.items(), reverse=True):
-              if "iOS" not in rt:
-                  continue
-              for d in devs:
-                  if d.get("isAvailable") and "iPhone" in d.get("name", ""):
-                      print(d["udid"])
-                      sys.exit(0)
-          sys.exit(1)
-          ')
-          echo "ios_id=${sim_id}" >> "$GITHUB_OUTPUT"
-          echo "Booting iPhone simulator ${sim_id} in background"
-          nohup xcrun simctl bootstatus "${sim_id}" -b > "${RUNNER_TEMP}/boot-ios.log" 2>&1 &
-
-          watch_id=""
-          sdks="$(xcodebuild -showsdks)"
-          if grep -q 'watchsimulator27' <<< "${sdks}"; then
-            watch_id=$(xcrun simctl list devices available -j | python3 -c '
-          import json, sys
-          data = json.load(sys.stdin)["devices"]
-          for rt, devs in sorted(data.items(), reverse=True):
-              if "watchOS-27" not in rt and "watchOS 27" not in rt:
-                  continue
-              for d in devs:
-                  if d.get("isAvailable"):
-                      print(d["udid"])
-                      sys.exit(0)
-          ' || true)
-          fi
-          echo "watch_id=${watch_id}" >> "$GITHUB_OUTPUT"
-          if [[ -n "${watch_id}" ]]; then
-            echo "Booting watchOS simulator ${watch_id} in background"
-            nohup xcrun simctl bootstatus "${watch_id}" -b > "${RUNNER_TEMP}/boot-watch.log" 2>&1 &
-          fi
 
       - name: Setup Node.js 22
         if: steps.green.outputs.hit != 'true'
@@ -255,37 +214,24 @@ jobs:
             -destination "generic/platform=iOS" \
             CODE_SIGNING_ALLOWED=NO
 
-      - name: Build WurdaDemo for testing on iPhone Simulator
-        if: steps.green.outputs.hit != 'true'
-        run: |
-          xcodebuild build-for-testing \
-            -project Example/WurdaDemo/WurdaDemo.xcodeproj \
-            -scheme WurdaDemo \
-            -destination "platform=iOS Simulator,id=${{ steps.sims.outputs.ios_id }}" \
-            -derivedDataPath "${RUNNER_TEMP}/dd-demo-ios" \
-            CODE_SIGNING_ALLOWED=NO
-
-      - name: Test WurdaDemo on iPhone Simulator
-        if: steps.green.outputs.hit != 'true'
-        run: |
-          chmod +x scripts/run-sim-tests.sh
-          ./scripts/run-sim-tests.sh \
-            --project Example/WurdaDemo/WurdaDemo.xcodeproj \
-            --scheme WurdaDemo \
-            --derived-data "${RUNNER_TEMP}/dd-demo-ios" \
-            --sim-id "${{ steps.sims.outputs.ios_id }}" \
-            --result-dir "${RUNNER_TEMP}/xcresults-demo-ios" \
-            --label "WurdaDemo iOS"
-
       - name: Build WurdaDemoWatch for watchOS Simulator and device
         if: steps.green.outputs.hit != 'true'
         run: |
           sdks="$(xcodebuild -showsdks)"
           if grep -q 'watchsimulator27' <<< "${sdks}"; then
-            watch_id="${{ steps.sims.outputs.watch_id }}"
+            watch_id=$(xcrun simctl list devices available -j | python3 -c '
+          import json, sys
+          data = json.load(sys.stdin)["devices"]
+          for rt, devs in sorted(data.items(), reverse=True):
+              if "watchOS-27" not in rt and "watchOS 27" not in rt:
+                  continue
+              for d in devs:
+                  if d.get("isAvailable"):
+                      print(d["udid"])
+                      sys.exit(0)
+          ' || true)
             if [[ -n "${watch_id}" ]]; then
-              echo "Waiting for watchOS simulator UDID: ${watch_id}"
-              xcrun simctl bootstatus "${watch_id}" -b
+              echo "Using watchOS simulator UDID: ${watch_id}"
               DEST="platform=watchOS Simulator,id=${watch_id}"
             else
               echo "No watchOS 27 simulator device runtime found; using generic watchOS Simulator destination."
@@ -308,6 +254,63 @@ jobs:
           else
             echo "watchOS 27 device SDK not present on this runner; skipping generic watchOS device build."
           fi
+
+      - name: Select iPhone Simulator
+        id: ios-sim
+        if: steps.green.outputs.hit != 'true'
+        run: |
+          sim_id=$(xcrun simctl list devices available -j | python3 -c '
+          import json, sys
+          data = json.load(sys.stdin)["devices"]
+          for rt, devs in sorted(data.items(), reverse=True):
+              if "iOS" not in rt:
+                  continue
+              for d in devs:
+                  if d.get("isAvailable") and "iPhone" in d.get("name", ""):
+                      print(d["udid"])
+                      sys.exit(0)
+          sys.exit(1)
+          ')
+          echo "Using iPhone simulator UDID: ${sim_id}"
+          echo "ios_id=${sim_id}" >> "$GITHUB_OUTPUT"
+
+      - name: Build WurdaDemo for testing on iPhone Simulator
+        if: steps.green.outputs.hit != 'true'
+        env:
+          IOS_ID: ${{ steps.ios-sim.outputs.ios_id }}
+        run: |
+          xcodebuild build-for-testing \
+            -project Example/WurdaDemo/WurdaDemo.xcodeproj \
+            -scheme WurdaDemo \
+            -destination "platform=iOS Simulator,id=${IOS_ID}" \
+            -derivedDataPath "${RUNNER_TEMP}/dd-demo-ios" \
+            CODE_SIGNING_ALLOWED=NO
+
+      - name: Boot iPhone Simulator
+        if: steps.green.outputs.hit != 'true'
+        env:
+          IOS_ID: ${{ steps.ios-sim.outputs.ios_id }}
+        run: xcrun simctl bootstatus "${IOS_ID}" -b
+
+      - name: Test WurdaDemo on iPhone Simulator
+        if: steps.green.outputs.hit != 'true'
+        env:
+          IOS_ID: ${{ steps.ios-sim.outputs.ios_id }}
+        run: |
+          chmod +x scripts/run-sim-tests.sh
+          ./scripts/run-sim-tests.sh \
+            --project Example/WurdaDemo/WurdaDemo.xcodeproj \
+            --scheme WurdaDemo \
+            --derived-data "${RUNNER_TEMP}/dd-demo-ios" \
+            --sim-id "${IOS_ID}" \
+            --result-dir "${RUNNER_TEMP}/xcresults-demo-ios" \
+            --label "WurdaDemo iOS"
+
+      - name: Shut down iPhone Simulator
+        if: always() && steps.green.outputs.hit != 'true' && steps.ios-sim.outputs.ios_id != ''
+        env:
+          IOS_ID: ${{ steps.ios-sim.outputs.ios_id }}
+        run: xcrun simctl shutdown "${IOS_ID}" || true
 
       - name: Upload xcresult bundles on failure
         if: failure() && steps.green.outputs.hit != 'true'
