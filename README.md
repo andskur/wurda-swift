@@ -209,10 +209,7 @@ Measured with `WurdaDemoTests.testMeasureOpenTimeAndMemory` (5 runs for median o
 
 `Example/WurdaDemo` provides a language picker (from `catalog().loadedLanguages`), search in both languages, an entry view showing dictionary sources, cross-language links (`non/ulfr-1` and `gem-pro/wulfaz-1`), inflection tables or missing-table reasons, and a runes view with all three Younger Futhark variants and the staveless font note. The name builder tab is Proto-Germanic only.
 
-<<<<<<< HEAD
-The signed Gothic pack is verified like the other lexicon packs. The unsigned Old English and Old Frisian preview packs are copied and opened **only in Debug builds**. Release builds exclude unsigned `.wpk` files in the `Copy Signed Packs` build phase and only call `Wurda(lexicon:inscriptions:verify: .signed)`.
-=======
-The signed Gothic and Old English packs are verified like the other lexicon packs.
+The signed Gothic and Old English packs are verified like the other lexicon packs. The unsigned Old Frisian preview pack is copied and opened **only in Debug builds**. Release builds exclude unsigned `.wpk` files in the `Copy Signed Packs` build phase and only call `Wurda(lexicon:inscriptions:verify: .signed)`.
 
 ### Inscription photos
 
@@ -228,7 +225,6 @@ for photo in photos.photos(for: "dr-207") {
 Some pictures from Wikimedia Commons are not in the folder. For these `fileURL(for:)` is `nil`, and `photo.remoteURL` is the address to load them from.
 
 Every picture has its own licence. Show `credit` next to it, with links to `licenceURL` and `sourceURL`.
->>>>>>> origin/main
 
 ## Licences and Attribution
 
@@ -238,12 +234,8 @@ Every picture has its own licence. Show `credit` next to it, with links to `lice
 - **Old Norse pack** (`wurda-lexicon-non-2026.12.25-4.wpk`): CC BY-SA 4.0 (Wiktionary) and Geir T. Zoëga, *A Concise Dictionary of Old Icelandic* (Oxford: Clarendon Press, 1910, public domain book; scans by Sean Crist for the Germanic Lexicon Project; digital text via Northvegr, Tim Stridmann, and npm package `old-icelandic-zoega` 1.2.5; no licence is stated for the digital text).
 - **Inscriptions packs** (`2026.12.20-1`, `2026.12.25-1`, `viking-age-2026.12.25-4`, `medieval-2026.12.25-4`, `gotland-medieval-2026.12.25-4`): ODbL-1.0 AND DbCL-1.0. Required attribution: `Based on the Scandinavian Runic-text Database, Uppsala University (ODbL), https://www.uu.se/institution/nordiska-sprak/forskning/projekt/samnordisk-runtextdatabas`.
 - **Gothic lexicon pack** (`wurda-lexicon-got-2026.12.26-1.wpk`): CC BY-SA 4.0 (English Wiktionary contributors via kaikki.org, wiktextract; Tatu Ylonen, LREC 2022; and Wurda contributors). No Bible verses are included in this release.
-<<<<<<< HEAD
-- **Old English preview pack** (`wurda-lexicon-ang-2026.12.26-1.wpk`): CC BY-SA 4.0 (Wiktionary) and public domain text (J. R. Clark Hall, *A Concise Anglo-Saxon Dictionary*, second edition, 1916, from Project Gutenberg no. 31543).
-- **Old Frisian preview pack** (`wurda-lexicon-ofs-2026.12.26-1.wpk`): CC BY-SA 4.0 (Wiktionary) and public domain text (Karl von Richthofen, *Altfriesisches Wörterbuch*, 1840).
-=======
 - **Old English lexicon pack** (`wurda-lexicon-ang-2026.12.26-1.wpk`): CC BY-SA 4.0 (Wiktionary) and public domain text (J. R. Clark Hall, *A Concise Anglo-Saxon Dictionary*, second edition, 1916, from Project Gutenberg no. 31543).
->>>>>>> origin/main
+- **Old Frisian preview pack** (`wurda-lexicon-ofs-2026.12.26-1.wpk`): CC BY-SA 4.0 (Wiktionary) and public domain text (Karl von Richthofen, *Altfriesisches Wörterbuch*, 1840).
 - **Optional staveless font** (not bundled): BabelStone Runic Staveless, SIL OFL 1.1.
 
 ## Development
@@ -260,11 +252,7 @@ node scripts/generate-models.mjs --check --schema-dir /path/to/wurda/schemas/cli
 
 # Run tests against all ten signed packs (fail if any pack is missing)
 WURDA_REQUIRE_ALL_PACKS=1 \
-<<<<<<< HEAD
-WURDA_OLD_ENGLISH_PACK=/path/to/wurda-lexicon-ang-2026.12.26-1.wpk \
 WURDA_OLD_FRISIAN_PACK=/path/to/wurda-lexicon-ofs-2026.12.26-1.wpk \
-=======
->>>>>>> origin/main
 CI=true \
 swift test --disable-keychain
 ```
