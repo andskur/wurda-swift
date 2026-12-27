@@ -110,10 +110,49 @@ public final class Wurda: Sendable {
         }
     }
 
+    /// Opens a `Wurda` instance from zero or more lexicon packs, zero or more inscriptions
+    /// packs, and an optional rune-lore pack.
+    public convenience init(
+        lexicons: [URL],
+        inscriptions: [URL] = [],
+        runeLore: URL?,
+        verify: Verification = .signed
+    ) throws {
+        let lexiconData = try lexicons.map { try Self.loadAndVerifyPack(at: $0, verify: verify) }
+        let inscriptionsData = try inscriptions.map { try Self.loadAndVerifyPack(at: $0, verify: verify) }
+        let runeLoreData = try runeLore.map { try Self.loadAndVerifyPack(at: $0, verify: verify) }
+        try self.init(packs: lexiconData, inscriptions: inscriptionsData, runeLore: runeLoreData)
+    }
+
     /// Opens a `Wurda` instance from raw lexicon pack bytes and multiple inscriptions pack buffers.
     public init(packs: [Data], inscriptions: [Data]) throws {
         do {
             self.core = try WurdaCore.openMulti(packs: packs, inscriptionsPacks: inscriptions)
+        } catch let error as WurdaFfiError {
+            switch error {
+            case .Envelope(let envelopeJSON):
+                if let envelope = try? Self.decoder.decode(RawEnvelope<JSONValue>.self, from: Data(envelopeJSON.utf8)),
+                   let wurdaError = envelope.error {
+                    throw wurdaError
+                }
+                throw WurdaError(
+                    code: .pack,
+                    message: envelopeJSON,
+                    details: Self.emptyDetails()
+                )
+            }
+        }
+    }
+
+    /// Opens a `Wurda` instance from raw lexicon pack bytes, inscriptions pack buffers,
+    /// and an optional rune-lore pack buffer.
+    public init(packs: [Data], inscriptions: [Data] = [], runeLore: Data?) throws {
+        do {
+            self.core = try WurdaCore.openAll(
+                packs: packs,
+                inscriptionsPacks: inscriptions,
+                runeLorePack: runeLore
+            )
         } catch let error as WurdaFfiError {
             switch error {
             case .Envelope(let envelopeJSON):
@@ -272,6 +311,36 @@ public final class Wurda: Sendable {
     /// Lists all supported poetic metres in the loaded Prosody rule pack.
     public func metres() throws -> MetreListResult {
         try callNoArg("metres")
+    }
+
+    /// Looks up one rune across alphabets, including meanings, poems, kennings, and links.
+    public func rune(_ request: RuneRequest) throws -> RuneResult {
+        try callEncoded("rune", request)
+    }
+
+    /// Convenience overload looking up a rune by sign, name, or letter ID.
+    public func rune(_ query: String, script: String? = nil) throws -> RuneResult {
+        try rune(RuneRequest(query: query, script: script))
+    }
+
+    /// Lists all rune poems in the loaded rune-lore pack.
+    public func poems() throws -> PoemResult {
+        try callEncoded("poem", PoemRequest(id: nil))
+    }
+
+    /// Fetches one rune poem by ID (`old-english`, `norwegian`, `icelandic`, `swedish`, `abecedarium`).
+    public func poem(_ id: String) throws -> PoemResult {
+        try callEncoded("poem", PoemRequest(id: id))
+    }
+
+    /// Looks up kennings (and optionally descriptions) for a rune.
+    public func kennings(_ request: KenningsRequest) throws -> KenningsResult {
+        try callEncoded("kennings", request)
+    }
+
+    /// Convenience overload looking up kennings for a rune sign, name, or letter ID.
+    public func kennings(_ query: String, script: String? = nil, all: Bool = false) throws -> KenningsResult {
+        try kennings(KenningsRequest(query: query, script: script, all: all))
     }
 
     /// Verifies a release manifest, its `.minisig`, a `.wpk` pack, and its `.minisig`
