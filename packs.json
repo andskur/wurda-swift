@@ -97,5 +97,14 @@
     "sig": "wurda-lexicon-ofs-2026.12.26-1.wpk.minisig",
     "sigSha256": "228aa65fa55ca7e188754150266a0ac6c72cccb4fbba30d4996793767795ce0d",
     "demo": false
+  },
+  "rune-lore": {
+    "repo": "andskur/wurda-rune-lore",
+    "tag": "2026.12.27-1",
+    "file": "wurda-rune-lore-2026.12.27-1.wpk",
+    "sha256": "afbac1e4be0e0010f4ffa3526660075d0c564085f3ccc2a25f4a4bddcfc61675",
+    "sig": "wurda-rune-lore-2026.12.27-1.wpk.minisig",
+    "sigSha256": "bb5adffd6f66bd02d11c95c6f4895bb498e5ac36692fde448b9bad1f7d898d96",
+    "demo": false
   }
 }

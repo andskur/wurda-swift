@@ -1309,4 +1309,57 @@ final class WurdaTests: XCTestCase {
         XCTAssertEqual(obygd.hits.first?.lemma, "úbygð")
         XCTAssertEqual(obygd.hits.first?.matched.kind, .headwordTypo)
     }
+
+    // MARK: - Rune-Lore
+
+    func testRuneLorePacklessQueriesAndMissingPackNotice() throws {
+        let wurda = try Wurda(packs: [], inscriptions: [], runeLore: nil)
+        let res = try wurda.rune("fehu", script: "elder-futhark")
+        XCTAssertFalse(res.packInstalled)
+        XCTAssertNotNil(res.packMissingNotice)
+        XCTAssertEqual(res.blocks.count, 1)
+        XCTAssertEqual(res.blocks.first?.letterId, "elder.fehu")
+        XCTAssertFalse(res.blocks[0].names.isEmpty)
+
+        XCTAssertThrowsError(try wurda.poems()) { error in
+            XCTAssertEqual((error as? WurdaError)?.code, .notAvailable)
+        }
+        XCTAssertThrowsError(try wurda.kennings("fe")) { error in
+            XCTAssertEqual((error as? WurdaError)?.code, .notAvailable)
+        }
+
+        let scripts = try wurda.scripts()
+        XCTAssertTrue(scripts.contains { $0.id == "elder-futhark" && !($0.letters.first?.names ?? []).isEmpty })
+    }
+
+    func testRuneLoreWithPackWhenConfigured() throws {
+        let packURL = try Self.packURL("rune-lore", envOverride: "WURDA_RUNE_LORE_PACK")
+        let data = try Data(contentsOf: packURL)
+        let wurda = try Wurda(packs: [], inscriptions: [], runeLore: data)
+
+        let info = try wurda.info()
+        XCTAssertNotNil(info.runeLorePack)
+        XCTAssertTrue(info.licences.contains { $0.contains("Nordic Animism") })
+
+        let fehu = try wurda.rune("ᚠ")
+        XCTAssertTrue(fehu.packInstalled)
+        XCTAssertNil(fehu.packMissingNotice)
+        XCTAssertTrue(fehu.blocks.contains { $0.letterId == "elder.fehu" })
+        XCTAssertTrue(fehu.blocks.contains { $0.letterId == "yf-lb.fe" && !$0.kennings.isEmpty })
+
+        let pertho = try wurda.rune("ᛈ", script: "elder-futhark")
+        XCTAssertEqual(pertho.blocks.first?.meaning?.status, "disputed")
+
+        let list = try wurda.poems()
+        XCTAssertEqual(list.poems.count, 5)
+        let swedish = try wurda.poem("swedish")
+        XCTAssertEqual(swedish.poem?.id, "swedish")
+        XCTAssertEqual(
+            swedish.poem?.stanzas.first?.translations["en"]?.credit,
+            "Nordic Animism (Rune Hjarnø Rasmussen)"
+        )
+
+        let k = try wurda.kennings("fé")
+        XCTAssertEqual(k.items.map(\.normalised), ["frænda róg", "flæðar viti", "grafseiðs gata"])
+    }
 }
