@@ -23,7 +23,7 @@ permissions:
   actions: read
 
 env:
-  WURDA_REF: "1b9905bc6eaa9ab96a6b701cee7e467a175b4cf0" # OLD-FRISIAN-STAGE-DEP
+  WURDA_TAG: "v0.11.0"
 
 jobs:
   schedule-gate:
@@ -116,8 +116,7 @@ jobs:
 
       - name: Check generated Models.swift, schemas, and wurda_ffi.swift
         run: |
-          # OLD-FRISIAN-STAGE-DEP: compare against the pinned wurda commit
-          raw_base="https://raw.githubusercontent.com/andskur/wurda/${WURDA_REF}"
+          raw_base="https://raw.githubusercontent.com/andskur/wurda/${WURDA_TAG}"
           curl --fail --location --silent --show-error \
             "${raw_base}/schemas/cli/envelope.schema.json" \
             --output /tmp/upstream_envelope.schema.json
@@ -135,7 +134,7 @@ jobs:
   swift-and-demo:
     name: Swift Package, Conformance, and Demo Builds
     needs: schedule-gate
-    if: always() && needs.schedule-gate.outputs.skip != 'true'
+    if: "!cancelled() && needs.schedule-gate.outputs.skip != 'true'"
     runs-on: xcode-27
     timeout-minutes: 60
     steps:
@@ -150,7 +149,7 @@ jobs:
         with:
           mode: check
           job-key: swift-and-demo-xcode-27
-          extra: wurda-ref=${{ env.WURDA_REF }}
+          extra: wurda-tag=${{ env.WURDA_TAG }}
           bypass: ${{ inputs.full || github.event_name == 'schedule' }}
 
       - name: Check Xcode and SDK versions
@@ -158,80 +157,6 @@ jobs:
         run: |
           xcodebuild -version
           xcodebuild -showsdks
-
-      - name: Checkout pinned wurda source # OLD-FRISIAN-STAGE-DEP
-        if: steps.green.outputs.hit != 'true'
-        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
-        with:
-          repository: andskur/wurda
-          ref: ${{ env.WURDA_REF }}
-          path: .wurda-src
-          persist-credentials: false
-
-      - name: Read toolchain pin # OLD-FRISIAN-STAGE-DEP
-        if: steps.green.outputs.hit != 'true'
-        id: pin
-        run: |
-          channel=$(sed -nE 's/^[[:space:]]*channel[[:space:]]*=[[:space:]]*"([^"]+)".*/\1/p' .wurda-src/rust-toolchain.toml | head -n 1)
-          test -n "$channel"
-          echo "channel=$channel" >> "$GITHUB_OUTPUT"
-
-      - name: Install Rust toolchain and Apple targets # OLD-FRISIAN-STAGE-DEP
-        if: steps.green.outputs.hit != 'true'
-        uses: dtolnay/rust-toolchain@d915a31d3cb64096b97269d1c7dd6373c82e7d31 # master
-        with:
-          toolchain: ${{ steps.pin.outputs.channel }}
-          targets: aarch64-apple-ios,aarch64-apple-ios-sim,x86_64-apple-ios,aarch64-apple-darwin,x86_64-apple-darwin,aarch64-apple-watchos,aarch64-apple-watchos-sim
-
-      - name: Cache Rust build artifacts # OLD-FRISIAN-STAGE-DEP
-        if: steps.green.outputs.hit != 'true'
-        uses: Swatinem/rust-cache@d1527c8f67ef9af357290475d4af4b0fab8f12e0 # v2.9.3
-        with:
-          workspaces: |
-            .wurda-src -> target
-            .wurda-src/swift -> ../target-swift
-          shared-key: "wurda-swift-old-frisian-ffi"
-
-      - name: Select simulators and start booting in background
-        if: steps.green.outputs.hit != 'true'
-        id: sims
-        run: |
-          sim_id=$(xcrun simctl list devices available -j | python3 -c '
-          import json, sys
-          data = json.load(sys.stdin)["devices"]
-          for rt, devs in sorted(data.items(), reverse=True):
-              if "iOS" not in rt:
-                  continue
-              for d in devs:
-                  if d.get("isAvailable") and "iPhone" in d.get("name", ""):
-                      print(d["udid"])
-                      sys.exit(0)
-          sys.exit(1)
-          ')
-          echo "ios_id=${sim_id}" >> "$GITHUB_OUTPUT"
-          echo "Booting iPhone simulator ${sim_id} in background"
-          nohup xcrun simctl bootstatus "${sim_id}" -b > "${RUNNER_TEMP}/boot-ios.log" 2>&1 &
-
-          watch_id=""
-          sdks="$(xcodebuild -showsdks)"
-          if grep -q 'watchsimulator27' <<< "${sdks}"; then
-            watch_id=$(xcrun simctl list devices available -j | python3 -c '
-          import json, sys
-          data = json.load(sys.stdin)["devices"]
-          for rt, devs in sorted(data.items(), reverse=True):
-              if "watchOS-27" not in rt and "watchOS 27" not in rt:
-                  continue
-              for d in devs:
-                  if d.get("isAvailable"):
-                      print(d["udid"])
-                      sys.exit(0)
-          ' || true)
-          fi
-          echo "watch_id=${watch_id}" >> "$GITHUB_OUTPUT"
-          if [[ -n "${watch_id}" ]]; then
-            echo "Booting watchOS simulator ${watch_id} in background"
-            nohup xcrun simctl bootstatus "${watch_id}" -b > "${RUNNER_TEMP}/boot-watch.log" 2>&1 &
-          fi
 
       - name: Setup Node.js 22
         if: steps.green.outputs.hit != 'true'
@@ -243,31 +168,23 @@ jobs:
         if: steps.green.outputs.hit != 'true'
         run: ./scripts/fetch-packs.sh
 
-      - name: Build local WurdaFFI.xcframework and check size gate # OLD-FRISIAN-STAGE-DEP
+      - name: Fetch conformance vectors and build fixture pack from released wurda CLI
         if: steps.green.outputs.hit != 'true'
-        working-directory: .wurda-src
-        env:
-          CARGO_TARGET_DIR: ${{ github.workspace }}/.wurda-src/target-swift
         run: |
-          ./swift/scripts/build-xcframework.sh "${GITHUB_WORKSPACE}/.wurda-src/target-swift/xcframework"
-          zip_bytes=$(stat -f%z "${GITHUB_WORKSPACE}/.wurda-src/target-swift/xcframework/WurdaFFI.xcframework.zip")
-          gate_bytes=10500000
-          echo "WurdaFFI.xcframework.zip: ${zip_bytes} B (gate <= ${gate_bytes} B)"
-          test "${zip_bytes}" -le "${gate_bytes}"
-          rm -rf "${GITHUB_WORKSPACE}/LocalXCFramework/WurdaFFI.xcframework"
-          mkdir -p "${GITHUB_WORKSPACE}/LocalXCFramework"
-          cp -R "${GITHUB_WORKSPACE}/.wurda-src/target-swift/xcframework/WurdaFFI.xcframework" "${GITHUB_WORKSPACE}/LocalXCFramework/WurdaFFI.xcframework"
-          echo "WURDA_LOCAL_XCFRAMEWORK=1" >> "$GITHUB_ENV"
-          echo "WURDA_XCFRAMEWORK_PATH=LocalXCFramework/WurdaFFI.xcframework" >> "$GITHUB_ENV"
-
-      - name: Build fixture pack from pinned wurda CLI # OLD-FRISIAN-STAGE-DEP
-        if: steps.green.outputs.hit != 'true'
-        working-directory: .wurda-src
-        run: |
-          mkdir -p /tmp/wurda-ci
-          cargo build --locked --release --features authoring --bin wurda
-          node wasm/tests/build-fixture.mjs target/release/wurda /tmp/wurda-ci/fixture.wpk
-          echo "WURDA_VECTORS_DIR=${GITHUB_WORKSPACE}/.wurda-src/tests/vectors" >> "$GITHUB_ENV"
+          mkdir -p /tmp/wurda-ci/bin /tmp/wurda-ci/src
+          curl --fail --location --silent --show-error \
+            "https://github.com/andskur/wurda/releases/download/${WURDA_TAG}/wurda-aarch64-apple-darwin.tar.xz" \
+            --output /tmp/wurda-ci/wurda.tar.xz
+          tar -xf /tmp/wurda-ci/wurda.tar.xz -C /tmp/wurda-ci/bin
+          WURDA_BIN="$(find /tmp/wurda-ci/bin -name wurda -type f | head -n 1)"
+          chmod +x "${WURDA_BIN}"
+          curl --fail --location --silent --show-error \
+            "https://github.com/andskur/wurda/archive/refs/tags/${WURDA_TAG}.tar.gz" \
+            --output /tmp/wurda-ci/wurda-src.tar.gz
+          tar -xf /tmp/wurda-ci/wurda-src.tar.gz -C /tmp/wurda-ci/src
+          WURDA_SRC="$(find /tmp/wurda-ci/src -maxdepth 1 -type d -name 'wurda-*' | head -n 1)"
+          node "${WURDA_SRC}/wasm/tests/build-fixture.mjs" "${WURDA_BIN}" /tmp/wurda-ci/fixture.wpk
+          echo "WURDA_VECTORS_DIR=${WURDA_SRC}/tests/vectors" >> "$GITHUB_ENV"
           echo "WURDA_FIXTURE_PACK=/tmp/wurda-ci/fixture.wpk" >> "$GITHUB_ENV"
 
       - name: Build and test Swift package (real packs and conformance vectors)
@@ -297,37 +214,24 @@ jobs:
             -destination "generic/platform=iOS" \
             CODE_SIGNING_ALLOWED=NO
 
-      - name: Build WurdaDemo for testing on iPhone Simulator
-        if: steps.green.outputs.hit != 'true'
-        run: |
-          xcodebuild build-for-testing \
-            -project Example/WurdaDemo/WurdaDemo.xcodeproj \
-            -scheme WurdaDemo \
-            -destination "platform=iOS Simulator,id=${{ steps.sims.outputs.ios_id }}" \
-            -derivedDataPath "${RUNNER_TEMP}/dd-demo-ios" \
-            CODE_SIGNING_ALLOWED=NO
-
-      - name: Test WurdaDemo on iPhone Simulator
-        if: steps.green.outputs.hit != 'true'
-        run: |
-          chmod +x scripts/run-sim-tests.sh
-          ./scripts/run-sim-tests.sh \
-            --project Example/WurdaDemo/WurdaDemo.xcodeproj \
-            --scheme WurdaDemo \
-            --derived-data "${RUNNER_TEMP}/dd-demo-ios" \
-            --sim-id "${{ steps.sims.outputs.ios_id }}" \
-            --result-dir "${RUNNER_TEMP}/xcresults-demo-ios" \
-            --label "WurdaDemo iOS"
-
       - name: Build WurdaDemoWatch for watchOS Simulator and device
         if: steps.green.outputs.hit != 'true'
         run: |
           sdks="$(xcodebuild -showsdks)"
           if grep -q 'watchsimulator27' <<< "${sdks}"; then
-            watch_id="${{ steps.sims.outputs.watch_id }}"
+            watch_id=$(xcrun simctl list devices available -j | python3 -c '
+          import json, sys
+          data = json.load(sys.stdin)["devices"]
+          for rt, devs in sorted(data.items(), reverse=True):
+              if "watchOS-27" not in rt and "watchOS 27" not in rt:
+                  continue
+              for d in devs:
+                  if d.get("isAvailable"):
+                      print(d["udid"])
+                      sys.exit(0)
+          ' || true)
             if [[ -n "${watch_id}" ]]; then
-              echo "Waiting for watchOS simulator UDID: ${watch_id}"
-              xcrun simctl bootstatus "${watch_id}" -b
+              echo "Using watchOS simulator UDID: ${watch_id}"
               DEST="platform=watchOS Simulator,id=${watch_id}"
             else
               echo "No watchOS 27 simulator device runtime found; using generic watchOS Simulator destination."
@@ -351,6 +255,63 @@ jobs:
             echo "watchOS 27 device SDK not present on this runner; skipping generic watchOS device build."
           fi
 
+      - name: Select iPhone Simulator
+        id: ios-sim
+        if: steps.green.outputs.hit != 'true'
+        run: |
+          sim_id=$(xcrun simctl list devices available -j | python3 -c '
+          import json, sys
+          data = json.load(sys.stdin)["devices"]
+          for rt, devs in sorted(data.items(), reverse=True):
+              if "iOS" not in rt:
+                  continue
+              for d in devs:
+                  if d.get("isAvailable") and "iPhone" in d.get("name", ""):
+                      print(d["udid"])
+                      sys.exit(0)
+          sys.exit(1)
+          ')
+          echo "Using iPhone simulator UDID: ${sim_id}"
+          echo "ios_id=${sim_id}" >> "$GITHUB_OUTPUT"
+
+      - name: Build WurdaDemo for testing on iPhone Simulator
+        if: steps.green.outputs.hit != 'true'
+        env:
+          IOS_ID: ${{ steps.ios-sim.outputs.ios_id }}
+        run: |
+          xcodebuild build-for-testing \
+            -project Example/WurdaDemo/WurdaDemo.xcodeproj \
+            -scheme WurdaDemo \
+            -destination "platform=iOS Simulator,id=${IOS_ID}" \
+            -derivedDataPath "${RUNNER_TEMP}/dd-demo-ios" \
+            CODE_SIGNING_ALLOWED=NO
+
+      - name: Boot iPhone Simulator
+        if: steps.green.outputs.hit != 'true'
+        env:
+          IOS_ID: ${{ steps.ios-sim.outputs.ios_id }}
+        run: xcrun simctl bootstatus "${IOS_ID}" -b
+
+      - name: Test WurdaDemo on iPhone Simulator
+        if: steps.green.outputs.hit != 'true'
+        env:
+          IOS_ID: ${{ steps.ios-sim.outputs.ios_id }}
+        run: |
+          chmod +x scripts/run-sim-tests.sh
+          ./scripts/run-sim-tests.sh \
+            --project Example/WurdaDemo/WurdaDemo.xcodeproj \
+            --scheme WurdaDemo \
+            --derived-data "${RUNNER_TEMP}/dd-demo-ios" \
+            --sim-id "${IOS_ID}" \
+            --result-dir "${RUNNER_TEMP}/xcresults-demo-ios" \
+            --label "WurdaDemo iOS"
+
+      - name: Shut down iPhone Simulator
+        if: always() && steps.green.outputs.hit != 'true' && steps.ios-sim.outputs.ios_id != ''
+        env:
+          IOS_ID: ${{ steps.ios-sim.outputs.ios_id }}
+        run: xcrun simctl shutdown "${IOS_ID}" || true
+
       - name: Upload xcresult bundles on failure
         if: failure() && steps.green.outputs.hit != 'true'
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
@@ -366,7 +327,7 @@ jobs:
         with:
           mode: record
           job-key: swift-and-demo-xcode-27
-          extra: wurda-ref=${{ env.WURDA_REF }}
+          extra: wurda-tag=${{ env.WURDA_TAG }}
 
   report-nightly-failure:
     name: Report Nightly CI Failure
