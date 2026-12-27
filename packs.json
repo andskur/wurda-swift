@@ -19,11 +19,11 @@
   },
   "continental": {
     "repo": "andskur/wurda-inscriptions-continental",
-    "tag": "2026.12.25-1",
-    "file": "wurda-inscriptions-continental-2026.12.25-1.wpk",
-    "sha256": "9348d30a36bfe342fe9cb824ae7cc0e5b12dc495009d3626a07971c67981e817",
-    "sig": "wurda-inscriptions-continental-2026.12.25-1.wpk.minisig",
-    "sigSha256": "5b7ddb7ecf4817e11846871b8f75fb55cf43dfae7d983ff66d9f16e85f6b0fc1",
+    "tag": "2026.12.27-1",
+    "file": "wurda-inscriptions-continental-2026.12.27-1.wpk",
+    "sha256": "e40d0a4bc5ad0e3c5ca77170bda8f2f0d4dc4b247a503d8a6c74e500c27ac5c8",
+    "sig": "wurda-inscriptions-continental-2026.12.27-1.wpk.minisig",
+    "sigSha256": "2921c46f775335f954280b97019c0bc0855816aca9687a1e0d264a0e3260b6f2",
     "demo": false
   },
   "non": {
@@ -87,6 +87,24 @@
     "sha256": "e98392c497e488ca8d27b9da23a3214b66a0af3e851d194973a80c105f1273f6",
     "sig": "wurda-lexicon-ang-2026.12.26-1.wpk.minisig",
     "sigSha256": "07f8df406d7e431e104ba903e5ea68f904421c44f44f3569383a61ee878f8a66",
+    "demo": false
+  },
+  "ofs": {
+    "repo": "andskur/wurda-lexicon-data",
+    "tag": "ofs-2026.12.26-1",
+    "file": "wurda-lexicon-ofs-2026.12.26-1.wpk",
+    "sha256": "aa63acb98e23f48e03b0079790e97d2e78a84a80123d6504c8b20d3757b49bb0",
+    "sig": "wurda-lexicon-ofs-2026.12.26-1.wpk.minisig",
+    "sigSha256": "228aa65fa55ca7e188754150266a0ac6c72cccb4fbba30d4996793767795ce0d",
+    "demo": false
+  },
+  "rune-lore": {
+    "repo": "andskur/wurda-rune-lore",
+    "tag": "2026.12.27-1",
+    "file": "wurda-rune-lore-2026.12.27-1.wpk",
+    "sha256": "afbac1e4be0e0010f4ffa3526660075d0c564085f3ccc2a25f4a4bddcfc61675",
+    "sig": "wurda-rune-lore-2026.12.27-1.wpk.minisig",
+    "sigSha256": "bb5adffd6f66bd02d11c95c6f4895bb498e5ac36692fde448b9bad1f7d898d96",
     "demo": false
   }
 }

@@ -1,6 +1,6 @@
 # Wurda for Swift
 
-Swift package wrapping the Wurda SDK for Proto-Germanic, Old Norse, Gothic, Old English and their scripts via UniFFI and a binary XCFramework.
+Swift package wrapping the Wurda SDK for Proto-Germanic, Old Norse, Gothic, Old English, Old Frisian and their scripts via UniFFI and a binary XCFramework.
 
 This package ships **no data** and **no fonts**. Every app supplies its own `.wpk` pack files and matching `.minisig` signatures.
 
@@ -22,7 +22,7 @@ Add the package in Xcode or in `Package.swift`:
 
 ```swift
 dependencies: [
-    .package(url: "https://github.com/andskur/wurda-swift", from: "0.11.0"),
+    .package(url: "https://github.com/andskur/wurda-swift", from: "0.12.0"),
 ]
 ```
 
@@ -47,8 +47,9 @@ WURDA_LOCAL_XCFRAMEWORK=1 WURDA_XCFRAMEWORK_PATH=LocalXCFramework/WurdaFFI.xcfra
 | `wurda-lexicon-gmq-ogt-2026.12.25-4.wpk` | Old Gutnish (`gmq-ogt`), used beside Old Norse | `gmq-ogt-2026.12.25-4` (signed) | 256,212 B |
 | `wurda-lexicon-got-2026.12.26-1.wpk` | Gothic (`got`) | `got-2026.12.26-1` (signed) | 1,875,885 B |
 | `wurda-lexicon-ang-2026.12.26-1.wpk` | Old English (`ang`) | `ang-2026.12.26-1` (signed) | 6,926,116 B |
+| `wurda-lexicon-ofs-2026.12.26-1.wpk` | Old Frisian (`ofs`) | `ofs-2026.12.26-1` (signed) | 919,190 B |
 | `wurda-inscriptions-2026.12.20-1.wpk` | Elder Futhark inscriptions (Scandinavia) | `2026.12.20-1` (signed) | 213,032 B |
-| `wurda-inscriptions-continental-2026.12.25-1.wpk` | Elder Futhark inscriptions (continental) | `2026.12.25-1` (signed) | 150,585 B |
+| `wurda-inscriptions-continental-2026.12.27-1.wpk` | Elder Futhark inscriptions (continental) | `2026.12.27-1` (signed) | 155,300 B |
 | `wurda-inscriptions-viking-age-2026.12.25-4.wpk` | Viking Age Scandinavia inscriptions | `viking-age-2026.12.25-4` (signed) | 832,425 B |
 | `wurda-inscriptions-medieval-2026.12.25-4.wpk` | Medieval Scandinavia and North Atlantic inscriptions | `medieval-2026.12.25-4` (signed) | 402,333 B |
 | `wurda-inscriptions-gotland-medieval-2026.12.25-4.wpk` | Gotland medieval inscriptions | `gotland-medieval-2026.12.25-4` (signed) | 94,404 B |
@@ -146,6 +147,13 @@ print(king.text, king.transliteration) // ᚳᚣᚾᛁᛝ cyniŋ
 
 With the preview pack, `EntryDetail.otherSpellings` lists the spellings that Wiktionary keeps on pages of their own (`cyng`, `cyningc`), and each `Sense` names its dictionary: English Wiktionary or Clark Hall (1916). Check verse with the pack open: the engine needs it to tell verbs from nouns.
 
+## Old Frisian
+
+- Many meanings come from Karl von Richthofen's *Altfriesisches Wörterbuch* (1840) and are German. `GlossItem.lang` is `"de"` for them, so show the language next to the text.
+- `EntryDetail.otherSpellings` lists further spellings of the headword.
+- Runes use the pairing `ofs.anglo-frisian-futhorc`. They are a convention of Wurda, because Old Frisian is known from manuscripts in Latin letters.
+- There are no verse rules: `alliterate`, `rhyme` and `metre` throw an error for `ofs`.
+
 ## Real Release Output Examples
 
 Captured with the released `wurda 0.8.0` CLI (`v0.8.0`) and signed `wurda-lexicon-non-2026.12.25-4.wpk` (SHA-256 `0d7d8b9046f40b0cece7599d86fd523925d25d41cf927aea564eb183ca245a64`):
@@ -188,6 +196,36 @@ Variants
   Medieval runes                                ᚴᚮᚿᚢᚿᚵᚱ   konungr
 ```
 
+Captured with the released `wurda 0.12.0` CLI (`v0.12.0`) and signed `wurda-lexicon-ofs-2026.12.26-1.wpk` (SHA-256 `aa63acb98e23f48e03b0079790e97d2e78a84a80123d6504c8b20d3757b49bb0`):
+
+```text
+$ wurda --lang ofs entry kening
+kening (ofs/kening-1)  noun, masculine, a-stem  attested (English Wiktionary, Richthofen (1840))
+Runes: ᚳᛖᚾᛁᛝ (ceniŋ)  reconstructed
+1. king
+2. German: könig
+Also spelled: keneg, keneng, kenig, kinig, kining, konig, koning
+Etymology: From Proto-West Germanic *kuning, from Proto-Germanic *kuningaz.
+Links: gmw-pro: *kuning, gem-pro: *kuningaz (gem-pro/kuningaz-1)
+Descendants: frr: köning, frr: kining, frr: Köning, stq: Kening, fy: kening
+Sources: Wiktionary: kening (https://en.wiktionary.org/wiki/kening, dump 2026-10-01); Richthofen (1840), p. 870; Wiktionary: Reconstruction:Proto-West Germanic/kuning (https://en.wiktionary.org/wiki/Reconstruction:Proto-West_Germanic/kuning, dump 2026-10-01) (imported)
+```
+
+```text
+$ wurda --lang ofs write kening
+ᚳᛖᚾᛁᛝ   ceniŋ   reconstructed, no inscriptions checked yet
+
+Trace
+  k e n i n g   sounds from kening
+  ffu.ng        n g -> ᛝ (ng is written with one rune (ing))
+  ᚳ ᛖ ᚾ ᛁ ᛝ     letters
+
+Alternative
+  ᚳᛖᚾᛁᚾᚷ   cening   with ng two (ffu.ng-two)
+
+Basis: Old Frisian in the Anglo-Saxon futhorc: This rendering is a convention of Wurda. Pairing ofs.anglo-frisian-futhorc, profiles 1.0.0.
+```
+
 ## Open Time and Memory (Simulator)
 
 Measured with `WurdaDemoTests.testMeasureOpenTimeAndMemory` (5 runs for median open time, Mach `task_vm_info.phys_footprint` delta) on **iPhone Duo (iOS 27.2 Simulator)** with signed `wurda-inscriptions-2026.12.20-1.wpk` loaded:
@@ -201,7 +239,22 @@ Measured with `WurdaDemoTests.testMeasureOpenTimeAndMemory` (5 runs for median o
 
 `Example/WurdaDemo` provides a language picker (from `catalog().loadedLanguages`), search in both languages, an entry view showing dictionary sources, cross-language links (`non/ulfr-1` and `gem-pro/wulfaz-1`), inflection tables or missing-table reasons, and a runes view with all three Younger Futhark variants and the staveless font note. The name builder tab is Proto-Germanic only.
 
-The signed Gothic and Old English packs are verified like the other lexicon packs.
+The signed Gothic, Old English and Old Frisian packs are verified like the other lexicon packs. Release builds exclude unsigned `.wpk` files in the `Copy Signed Packs` build phase and only call `Wurda(lexicon:inscriptions:verify: .signed)`.
+
+### Inscription photos
+
+`InscriptionPhotos` reads the photo collection built in `wurda-inscriptions` (a folder with `photos.json` and WebP files). It is a separate download; this package does not contain it.
+
+```swift
+let photos = try InscriptionPhotos(folder: photosFolder)
+for photo in photos.photos(for: "dr-207") {
+    print(photo.credit, photo.sourceURL, photos.fileURL(for: photo) as Any)
+}
+```
+
+Some pictures from Wikimedia Commons are not in the folder. For these `fileURL(for:)` is `nil`, and `photo.remoteURL` is the address to load them from.
+
+Every picture has its own licence. Show `credit` next to it, with links to `licenceURL` and `sourceURL`.
 
 ## Licences and Attribution
 
@@ -209,9 +262,10 @@ The signed Gothic and Old English packs are verified like the other lexicon pack
 - **Proto-Germanic lexicon pack** (`wurda-lexicon-gem-pro-2026.10.01-3.wpk`): CC BY-SA 4.0. Required attribution: `English Wiktionary contributors via kaikki.org (wiktextract; Tatu Ylonen, LREC 2022) and Wurda contributors, CC BY-SA 4.0`.
 - **Old Gutnish pack** (`wurda-lexicon-gmq-ogt-2026.12.25-4.wpk`): Public Domain text (Hugo Pipping, *Guta lag och Guta saga jämte ordbok*, 1905-1907) with English meanings by Wurda contributors, CC BY-SA 4.0.
 - **Old Norse pack** (`wurda-lexicon-non-2026.12.25-4.wpk`): CC BY-SA 4.0 (Wiktionary) and Geir T. Zoëga, *A Concise Dictionary of Old Icelandic* (Oxford: Clarendon Press, 1910, public domain book; scans by Sean Crist for the Germanic Lexicon Project; digital text via Northvegr, Tim Stridmann, and npm package `old-icelandic-zoega` 1.2.5; no licence is stated for the digital text).
-- **Inscriptions packs** (`2026.12.20-1`, `2026.12.25-1`, `viking-age-2026.12.25-4`, `medieval-2026.12.25-4`, `gotland-medieval-2026.12.25-4`): ODbL-1.0 AND DbCL-1.0. Required attribution: `Based on the Scandinavian Runic-text Database, Uppsala University (ODbL), https://www.uu.se/institution/nordiska-sprak/forskning/projekt/samnordisk-runtextdatabas`.
+- **Inscriptions packs** (`2026.12.20-1`, `2026.12.27-1`, `viking-age-2026.12.25-4`, `medieval-2026.12.25-4`, `gotland-medieval-2026.12.25-4`): ODbL-1.0 AND DbCL-1.0. Required attribution: `Based on the Scandinavian Runic-text Database, Uppsala University (ODbL), https://www.uu.se/institution/nordiska-sprak/forskning/projekt/samnordisk-runtextdatabas`.
 - **Gothic lexicon pack** (`wurda-lexicon-got-2026.12.26-1.wpk`): CC BY-SA 4.0 (English Wiktionary contributors via kaikki.org, wiktextract; Tatu Ylonen, LREC 2022; and Wurda contributors). No Bible verses are included in this release.
 - **Old English lexicon pack** (`wurda-lexicon-ang-2026.12.26-1.wpk`): CC BY-SA 4.0 (Wiktionary) and public domain text (J. R. Clark Hall, *A Concise Anglo-Saxon Dictionary*, second edition, 1916, from Project Gutenberg no. 31543).
+- **Old Frisian lexicon pack** (`wurda-lexicon-ofs-2026.12.26-1.wpk`): CC BY-SA 4.0 (Wiktionary) and public domain text (Karl von Richthofen, *Altfriesisches Wörterbuch*, 1840).
 - **Optional staveless font** (not bundled): BabelStone Runic Staveless, SIL OFL 1.1.
 
 ## Development
@@ -226,7 +280,7 @@ swift package resolve --disable-keychain
 # Check that Models.swift matches the pinned wurda schemas
 node scripts/generate-models.mjs --check --schema-dir /path/to/wurda/schemas/cli
 
-# Run tests against all ten signed packs (fail if any pack is missing)
+# Run tests against all eleven signed packs (fail if any pack is missing)
 WURDA_REQUIRE_ALL_PACKS=1 \
 CI=true \
 swift test --disable-keychain

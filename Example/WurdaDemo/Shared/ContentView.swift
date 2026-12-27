@@ -549,6 +549,7 @@ struct RunesView: View {
                     "non": ("non/konungr-1", "ᚴᚢᚾᚢᚴᛦ"),
                     "got": ("got/wulfs-1", "𐍅𐌿𐌻𐍆𐍃"),
                     "ang": ("ang/cyning-1", "ᚳᚣᚾᛁᛝ"),
+                    "ofs": ("ofs/kening-1", "ᚳᛖᚾᛁᛝ"),
                 ]
                 if let example = examples[newLang],
                    examples.values.contains(where: { $0.0 == wordInput }) {

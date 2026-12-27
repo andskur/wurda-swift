@@ -5658,6 +5658,7 @@ public struct InscriptionResult: Codable, Sendable, Equatable {
     public let runeVariant: [String]?
     public let runeTypesRaw: String?
     public let runesNote: String?
+    public let photos: [String: CLIInscriptionPhotoEntry]?
 
     public init(
         id: String,
@@ -5683,7 +5684,8 @@ public struct InscriptionResult: Codable, Sendable, Equatable {
         additionalMatches: [InscriptionResult]? = nil,
         runeVariant: [String]? = nil,
         runeTypesRaw: String? = nil,
-        runesNote: String? = nil
+        runesNote: String? = nil,
+        photos: [String: CLIInscriptionPhotoEntry]? = nil
     ) {
         self.id = id
         self.signum = signum
@@ -5709,6 +5711,7 @@ public struct InscriptionResult: Codable, Sendable, Equatable {
         self.runeVariant = runeVariant
         self.runeTypesRaw = runeTypesRaw
         self.runesNote = runesNote
+        self.photos = photos
     }
 
     public enum CodingKeys: String, CodingKey {
@@ -5736,6 +5739,7 @@ public struct InscriptionResult: Codable, Sendable, Equatable {
         case runeVariant = "rune_variant"
         case runeTypesRaw = "rune_types_raw"
         case runesNote = "runes_note"
+        case photos
     }
 
     public init(from decoder: Decoder) throws {
@@ -5764,6 +5768,7 @@ public struct InscriptionResult: Codable, Sendable, Equatable {
         self.runeVariant = try container.decodeIfPresent([String].self, forKey: .runeVariant)
         self.runeTypesRaw = try container.decodeIfPresent(String.self, forKey: .runeTypesRaw)
         self.runesNote = try container.decodeIfPresent(String.self, forKey: .runesNote)
+        self.photos = try container.decodeIfPresent([String: CLIInscriptionPhotoEntry].self, forKey: .photos)
     }
 
     public func encode(to encoder: Encoder) throws {
@@ -5792,6 +5797,174 @@ public struct InscriptionResult: Codable, Sendable, Equatable {
         try container.encodeIfPresent(runeVariant, forKey: .runeVariant)
         try container.encodeIfPresent(runeTypesRaw, forKey: .runeTypesRaw)
         try container.encodeIfPresent(runesNote, forKey: .runesNote)
+        try container.encodeIfPresent(photos, forKey: .photos)
+    }
+}
+
+public struct CLIInscriptionPhotoEntry: Codable, Sendable, Equatable {
+    public let photos: [CLIInscriptionPhotoCredit]
+    public let link: CLIInscriptionPhotoLink?
+
+    public init(photos: [CLIInscriptionPhotoCredit], link: CLIInscriptionPhotoLink?) {
+        self.photos = photos
+        self.link = link
+    }
+
+    public enum CodingKeys: String, CodingKey {
+        case photos
+        case link
+    }
+
+    public init(from decoder: Decoder) throws {
+        let container = try decoder.container(keyedBy: CodingKeys.self)
+        self.photos = try container.decode([CLIInscriptionPhotoCredit].self, forKey: .photos)
+        self.link = try container.decodeIfPresent(CLIInscriptionPhotoLink.self, forKey: .link)
+    }
+
+    public func encode(to encoder: Encoder) throws {
+        var container = encoder.container(keyedBy: CodingKeys.self)
+        try container.encode(photos, forKey: .photos)
+        try container.encode(link, forKey: .link)
+    }
+}
+
+public enum CLIInscriptionPhotoCreditKind: Codable, Sendable, Equatable, Hashable {
+    case photo
+    case drawing
+    case copy
+    case unknown(String)
+
+    public var rawValue: String {
+        switch self {
+        case .photo: return "photo"
+        case .drawing: return "drawing"
+        case .copy: return "copy"
+        case .unknown(let raw): return raw
+        }
+    }
+
+    public init(rawValue: String) {
+        switch rawValue {
+        case "photo": self = .photo
+        case "drawing": self = .drawing
+        case "copy": self = .copy
+        default: self = .unknown(rawValue)
+        }
+    }
+
+    public init(from decoder: Decoder) throws {
+        let container = try decoder.singleValueContainer()
+        self.init(rawValue: try container.decode(String.self))
+    }
+
+    public func encode(to encoder: Encoder) throws {
+        var container = encoder.singleValueContainer()
+        try container.encode(rawValue)
+    }
+}
+
+public struct CLIInscriptionPhotoCredit: Codable, Sendable, Equatable {
+    public let file: String?
+    public let remoteUrl: String?
+    public let kind: CLIInscriptionPhotoCreditKind
+    public let creator: String?
+    public let institution: String?
+    public let licence: String
+    public let licenceUrl: String
+    public let sourceName: String
+    public let sourceUrl: String
+    public let alsoShows: [String]
+
+    public init(
+        file: String?,
+        remoteUrl: String?,
+        kind: CLIInscriptionPhotoCreditKind,
+        creator: String?,
+        institution: String?,
+        licence: String,
+        licenceUrl: String,
+        sourceName: String,
+        sourceUrl: String,
+        alsoShows: [String]
+    ) {
+        self.file = file
+        self.remoteUrl = remoteUrl
+        self.kind = kind
+        self.creator = creator
+        self.institution = institution
+        self.licence = licence
+        self.licenceUrl = licenceUrl
+        self.sourceName = sourceName
+        self.sourceUrl = sourceUrl
+        self.alsoShows = alsoShows
+    }
+
+    public enum CodingKeys: String, CodingKey {
+        case file
+        case remoteUrl = "remote_url"
+        case kind
+        case creator
+        case institution
+        case licence
+        case licenceUrl = "licence_url"
+        case sourceName = "source_name"
+        case sourceUrl = "source_url"
+        case alsoShows = "also_shows"
+    }
+
+    public init(from decoder: Decoder) throws {
+        let container = try decoder.container(keyedBy: CodingKeys.self)
+        self.file = try container.decodeIfPresent(String.self, forKey: .file)
+        self.remoteUrl = try container.decodeIfPresent(String.self, forKey: .remoteUrl)
+        self.kind = try container.decode(CLIInscriptionPhotoCreditKind.self, forKey: .kind)
+        self.creator = try container.decodeIfPresent(String.self, forKey: .creator)
+        self.institution = try container.decodeIfPresent(String.self, forKey: .institution)
+        self.licence = try container.decode(String.self, forKey: .licence)
+        self.licenceUrl = try container.decode(String.self, forKey: .licenceUrl)
+        self.sourceName = try container.decode(String.self, forKey: .sourceName)
+        self.sourceUrl = try container.decode(String.self, forKey: .sourceUrl)
+        self.alsoShows = try container.decode([String].self, forKey: .alsoShows)
+    }
+
+    public func encode(to encoder: Encoder) throws {
+        var container = encoder.container(keyedBy: CodingKeys.self)
+        try container.encode(file, forKey: .file)
+        try container.encode(remoteUrl, forKey: .remoteUrl)
+        try container.encode(kind, forKey: .kind)
+        try container.encode(creator, forKey: .creator)
+        try container.encode(institution, forKey: .institution)
+        try container.encode(licence, forKey: .licence)
+        try container.encode(licenceUrl, forKey: .licenceUrl)
+        try container.encode(sourceName, forKey: .sourceName)
+        try container.encode(sourceUrl, forKey: .sourceUrl)
+        try container.encode(alsoShows, forKey: .alsoShows)
+    }
+}
+
+public struct CLIInscriptionPhotoLink: Codable, Sendable, Equatable {
+    public let label: String
+    public let url: String
+
+    public init(label: String, url: String) {
+        self.label = label
+        self.url = url
+    }
+
+    public enum CodingKeys: String, CodingKey {
+        case label
+        case url
+    }
+
+    public init(from decoder: Decoder) throws {
+        let container = try decoder.container(keyedBy: CodingKeys.self)
+        self.label = try container.decode(String.self, forKey: .label)
+        self.url = try container.decode(String.self, forKey: .url)
+    }
+
+    public func encode(to encoder: Encoder) throws {
+        var container = encoder.container(keyedBy: CodingKeys.self)
+        try container.encode(label, forKey: .label)
+        try container.encode(url, forKey: .url)
     }
 }
 

@@ -84,7 +84,7 @@ final class DemoStore: ObservableObject {
             urls.append(oldNorseURL)
             urls += debugOldGutnishPackURLs()
         }
-        return urls + debugGothicPackURLs() + debugOldEnglishPackURLs()
+        return urls + debugGothicPackURLs() + debugOldEnglishPackURLs() + debugOldFrisianPackURLs()
     }
 
     /// The optional Gothic dictionary, from the environment or the Debug bundle.
@@ -105,6 +105,16 @@ final class DemoStore: ObservableObject {
             return [URL(fileURLWithPath: path)]
         }
         return [Bundle.main.url(forResource: "wurda-lexicon-ang-2026.12.26-1", withExtension: "wpk")].compactMap { $0 }
+    }
+
+    /// The optional Old Frisian dictionary, from the environment or the Debug bundle.
+    private static func debugOldFrisianPackURLs() -> [URL] {
+        if let path = ProcessInfo.processInfo.environment["WURDA_OLD_FRISIAN_PACK"],
+           !path.isEmpty,
+           FileManager.default.fileExists(atPath: path) {
+            return [URL(fileURLWithPath: path)]
+        }
+        return [Bundle.main.url(forResource: "wurda-lexicon-ofs-2026.12.26-1", withExtension: "wpk")].compactMap { $0 }
     }
 
     /// The optional words from Gotland, shown beside Old Norse.
