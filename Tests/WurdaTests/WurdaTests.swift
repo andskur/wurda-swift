@@ -507,6 +507,75 @@ final class WurdaTests: XCTestCase {
         XCTAssertFalse(havamal.metres.isEmpty)
     }
 
+    // MARK: - Old Frisian
+
+    func testPacklessOldFrisianWritesTheFuthorcAsAConvention() throws {
+        let wurda = try Wurda(packs: [])
+        let oldFrisian = try XCTUnwrap(try wurda.catalog().language("ofs"))
+        XCTAssertEqual(oldFrisian.name, "Old Frisian")
+        XCTAssertFalse(oldFrisian.hasLoadedPack)
+        XCTAssertEqual(oldFrisian.variants.map(\.pairingId), ["ofs.anglo-frisian-futhorc"])
+
+        let written = try wurda.write(WriteRequest(textOrId: "kening", pairing: "ofs.anglo-frisian-futhorc"))
+        XCTAssertEqual(written.text, "ᚳᛖᚾᛁᛝ")
+        XCTAssertEqual(written.transliteration, "ceniŋ")
+        XCTAssertEqual(written.label.kind, .reconstructed)
+    }
+
+    func testOtherSpellingsAreOptionalOnEntries() throws {
+        let wurda = try Self.openRealPacks()
+        guard case .found(let entry) = try wurda.entry(EntryRequest(idOrLemma: "gem-pro/kuningaz-1")) else {
+            XCTFail("Expected .found for gem-pro/kuningaz-1")
+            return
+        }
+        XCTAssertNil(entry.otherSpellings)
+
+        let encoded = try JSONEncoder().encode(entry)
+        var object = try XCTUnwrap(try JSONSerialization.jsonObject(with: encoded) as? [String: Any])
+        XCTAssertNil(object["other_spellings"])
+        object["other_spellings"] = ["kining", "koning"]
+        let decoded = try JSONDecoder().decode(EntryDetail.self, from: JSONSerialization.data(withJSONObject: object))
+        XCTAssertEqual(decoded.otherSpellings, ["kining", "koning"])
+    }
+
+    func testOldFrisianPack() throws {
+        let dir = try Self.packsDirectory()
+        let entry = Self.packEntry("ofs")
+        let path = dir.appendingPathComponent(entry.file)
+        guard FileManager.default.fileExists(atPath: path.path) else {
+            let msg = "Required signed pack 'ofs' (\(entry.file)) not found at \(path.path). Run scripts/fetch-packs.sh first."
+            XCTFail(msg)
+            throw MissingPacksError(description: msg)
+        }
+        let pgmc = Self.packEntry("gem-pro")
+        let lexicon = dir.appendingPathComponent(pgmc.file)
+        guard FileManager.default.fileExists(atPath: lexicon.path) else {
+            let msg = "Required signed pack 'gem-pro' (\(pgmc.file)) not found at \(lexicon.path). Run scripts/fetch-packs.sh first."
+            XCTFail(msg)
+            throw MissingPacksError(description: msg)
+        }
+        let wurda = try Wurda(lexicons: [lexicon, path], verify: .signed)
+
+        let german = try wurda.search(SearchRequest(query: "schwert", language: "ofs", limit: 5))
+        let swerd = try XCTUnwrap(german.hits.first(where: { $0.entryId == "ofs/swerd-1" }))
+        XCTAssertEqual(swerd.lemma, "swerd")
+
+        guard case .found(let kening) = try wurda.entry(EntryRequest(idOrLemma: "ofs/kening-1", withRunes: true)) else {
+            XCTFail("Expected .found for ofs/kening-1")
+            return
+        }
+        XCTAssertTrue(try XCTUnwrap(kening.otherSpellings).contains("koning"))
+        XCTAssertTrue(kening.senses.flatMap(\.glosses).contains(where: { $0.lang == "de" && $0.text == "könig" }))
+        XCTAssertEqual(kening.runes?.text, "ᚳᛖᚾᛁᛝ")
+        XCTAssertTrue((kening.crossLinks ?? []).contains(where: { $0.entryId == "gem-pro/kuningaz-1" }))
+
+        let forms = try wurda.paradigm("ofs/kening-1")
+        XCTAssertTrue(forms.rows.contains(where: { $0.forms.contains(where: { $0.form == "keninges" }) }))
+
+        // There are no verse rules for Old Frisian.
+        XCTAssertThrowsError(try wurda.alliterate(AlliterateRequest(word: "kening", language: "ofs")))
+    }
+
     func testDualPackOpenAndReopenLater() throws {
         let pgmcURL = try Self.packURL("gem-pro")
         let nonURL = try Self.oldNorsePackURL()
@@ -948,7 +1017,7 @@ final class WurdaTests: XCTestCase {
         XCTAssertEqual(try oldOnly.inscriptions().inscriptions.count, 278)
 
         let newOnly = try Wurda(lexicon: lexURL, inscriptions: [contURL], verify: .signed)
-        XCTAssertEqual(try newOnly.inscriptions().inscriptions.count, 151)
+        XCTAssertEqual(try newOnly.inscriptions().inscriptions.count, 155)
         let sg97 = try newOnly.inscription("SG-97")
         XCTAssertEqual(sg97.signum, "SG-97")
         XCTAssertTrue(sg97.source.database.lowercased().contains("runesdb"))
@@ -956,8 +1025,8 @@ final class WurdaTests: XCTestCase {
 
         let bothFwd = try Wurda(lexicon: lexURL, inscriptions: [rundataURL, contURL], verify: .signed)
         let bothRev = try Wurda(lexicon: lexURL, inscriptions: [contURL, rundataURL], verify: .signed)
-        XCTAssertEqual(try bothFwd.inscriptions().inscriptions.count, 429)
-        XCTAssertEqual(try bothRev.inscriptions().inscriptions.count, 429)
+        XCTAssertEqual(try bothFwd.inscriptions().inscriptions.count, 433)
+        XCTAssertEqual(try bothRev.inscriptions().inscriptions.count, 433)
         XCTAssertEqual(
             try bothFwd.inscriptions().inscriptions.map(\.id),
             try bothRev.inscriptions().inscriptions.map(\.id)

@@ -66,12 +66,22 @@ function enumCaseName(raw) {
   return escapeIdent(camel);
 }
 
+const SWIFT_TYPE_NAME_OVERRIDES = {
+  InscriptionPhotoEntry: "CLIInscriptionPhotoEntry",
+  InscriptionPhotoCredit: "CLIInscriptionPhotoCredit",
+  InscriptionPhotoLink: "CLIInscriptionPhotoLink",
+};
+
+function swiftDefName(schemaName) {
+  return SWIFT_TYPE_NAME_OVERRIDES[schemaName] ?? schemaName;
+}
+
 function refName(ref) {
   const prefix = "#/$defs/";
   if (!ref.startsWith(prefix)) {
     throw new Error(`Unsupported $ref: ${ref}`);
   }
-  return ref.slice(prefix.length);
+  return swiftDefName(ref.slice(prefix.length));
 }
 
 function isNullableSchema(schema) {
@@ -559,6 +569,7 @@ function generate(schemaDir) {
 
   const emitDefs = (defs, isRequest) => {
     for (const [name, schema] of Object.entries(defs)) {
+      const swiftName = swiftDefName(name);
       emittedCount++;
       if (name === "EntryResult") {
         chunks.push(emitEntryResult());
@@ -568,13 +579,13 @@ function generate(schemaDir) {
         chunks.push(emitAttestationSource());
       } else if (schema.type === "object" && !schema.properties && schema.additionalProperties && typeof schema.additionalProperties === "object") {
         const valType = swiftType(schema.additionalProperties);
-        chunks.push(`public typealias ${name} = [String: ${valType}]`);
+        chunks.push(`public typealias ${swiftName} = [String: ${valType}]`);
       } else if (schema.enum && schema.enum.every((v) => typeof v === "string")) {
-        chunks.push(emitStringEnum(name, schema.enum));
+        chunks.push(emitStringEnum(swiftName, schema.enum));
       } else if (schema.oneOf) {
-        chunks.push(emitGenericUnion(name, schema));
+        chunks.push(emitGenericUnion(swiftName, schema));
       } else if (schema.type === "object") {
-        chunks.push(emitObjectStruct(name, schema, { isRequest }));
+        chunks.push(emitObjectStruct(swiftName, schema, { isRequest }));
       } else {
         throw new Error(`Unsupported definition ${name}: ${JSON.stringify(schema)}`);
       }
