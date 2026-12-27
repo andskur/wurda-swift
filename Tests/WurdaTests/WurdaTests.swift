@@ -1137,14 +1137,24 @@ final class WurdaTests: XCTestCase {
     }
 
     func testOldEnglishWithItsPack() throws {
-        guard let path = ProcessInfo.processInfo.environment["WURDA_OLD_ENGLISH_PACK"], !path.isEmpty else {
-            throw XCTSkip("Set WURDA_OLD_ENGLISH_PACK to a wurda-lexicon-ang .wpk path.")
+        let dir = try Self.packsDirectory()
+        let entry = Self.packEntry("ang")
+        let path = dir.appendingPathComponent(entry.file)
+        guard FileManager.default.fileExists(atPath: path.path) else {
+            let msg = "Required signed pack 'ang' (\(entry.file)) not found at \(path.path). Run scripts/fetch-packs.sh first."
+            XCTFail(msg)
+            throw MissingPacksError(description: msg)
         }
-        let lexicon = try Self.packsDirectory()
-            .appendingPathComponent("wurda-lexicon-gem-pro-2026.10.01-3.wpk")
+        let pgmc = Self.packEntry("gem-pro")
+        let lexicon = dir.appendingPathComponent(pgmc.file)
+        guard FileManager.default.fileExists(atPath: lexicon.path) else {
+            let msg = "Required signed pack 'gem-pro' (\(pgmc.file)) not found at \(lexicon.path). Run scripts/fetch-packs.sh first."
+            XCTFail(msg)
+            throw MissingPacksError(description: msg)
+        }
         let wurda = try Wurda(
-            lexicons: [lexicon, URL(fileURLWithPath: path)],
-            verify: .developmentOnly
+            lexicons: [lexicon, path],
+            verify: .signed
         )
         XCTAssertEqual(try wurda.catalog().loadedLanguages.map(\.code), ["gem-pro", "ang"])
 

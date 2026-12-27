@@ -79,5 +79,14 @@
     "sig": "wurda-lexicon-got-2026.12.26-1.wpk.minisig",
     "sigSha256": "a8cacc35cc3415abf6891c87222bacebbade2c4e8a4619f34c2c8e5befce1093",
     "demo": false
+  },
+  "ang": {
+    "repo": "andskur/wurda-lexicon-data",
+    "tag": "ang-2026.12.26-1",
+    "file": "wurda-lexicon-ang-2026.12.26-1.wpk",
+    "sha256": "e98392c497e488ca8d27b9da23a3214b66a0af3e851d194973a80c105f1273f6",
+    "sig": "wurda-lexicon-ang-2026.12.26-1.wpk.minisig",
+    "sigSha256": "07f8df406d7e431e104ba903e5ea68f904421c44f44f3569383a61ee878f8a66",
+    "demo": false
   }
 }
