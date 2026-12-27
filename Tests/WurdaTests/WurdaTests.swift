@@ -539,11 +539,22 @@ final class WurdaTests: XCTestCase {
     }
 
     func testOldFrisianPack() throws {
-        guard let path = ProcessInfo.processInfo.environment["WURDA_OLD_FRISIAN_PACK"], !path.isEmpty else {
-            throw XCTSkip("Set WURDA_OLD_FRISIAN_PACK to the Old Frisian preview pack to run this test.")
+        let dir = try Self.packsDirectory()
+        let entry = Self.packEntry("ofs")
+        let path = dir.appendingPathComponent(entry.file)
+        guard FileManager.default.fileExists(atPath: path.path) else {
+            let msg = "Required signed pack 'ofs' (\(entry.file)) not found at \(path.path). Run scripts/fetch-packs.sh first."
+            XCTFail(msg)
+            throw MissingPacksError(description: msg)
         }
-        let pgmcURL = try Self.packURL("gem-pro")
-        let wurda = try Wurda(lexicons: [pgmcURL, URL(fileURLWithPath: path)], verify: .developmentOnly)
+        let pgmc = Self.packEntry("gem-pro")
+        let lexicon = dir.appendingPathComponent(pgmc.file)
+        guard FileManager.default.fileExists(atPath: lexicon.path) else {
+            let msg = "Required signed pack 'gem-pro' (\(pgmc.file)) not found at \(lexicon.path). Run scripts/fetch-packs.sh first."
+            XCTFail(msg)
+            throw MissingPacksError(description: msg)
+        }
+        let wurda = try Wurda(lexicons: [lexicon, path], verify: .signed)
 
         let german = try wurda.search(SearchRequest(query: "schwert", language: "ofs", limit: 5))
         let swerd = try XCTUnwrap(german.hits.first(where: { $0.entryId == "ofs/swerd-1" }))
@@ -1006,7 +1017,7 @@ final class WurdaTests: XCTestCase {
         XCTAssertEqual(try oldOnly.inscriptions().inscriptions.count, 278)
 
         let newOnly = try Wurda(lexicon: lexURL, inscriptions: [contURL], verify: .signed)
-        XCTAssertEqual(try newOnly.inscriptions().inscriptions.count, 151)
+        XCTAssertEqual(try newOnly.inscriptions().inscriptions.count, 155)
         let sg97 = try newOnly.inscription("SG-97")
         XCTAssertEqual(sg97.signum, "SG-97")
         XCTAssertTrue(sg97.source.database.lowercased().contains("runesdb"))
@@ -1014,8 +1025,8 @@ final class WurdaTests: XCTestCase {
 
         let bothFwd = try Wurda(lexicon: lexURL, inscriptions: [rundataURL, contURL], verify: .signed)
         let bothRev = try Wurda(lexicon: lexURL, inscriptions: [contURL, rundataURL], verify: .signed)
-        XCTAssertEqual(try bothFwd.inscriptions().inscriptions.count, 429)
-        XCTAssertEqual(try bothRev.inscriptions().inscriptions.count, 429)
+        XCTAssertEqual(try bothFwd.inscriptions().inscriptions.count, 433)
+        XCTAssertEqual(try bothRev.inscriptions().inscriptions.count, 433)
         XCTAssertEqual(
             try bothFwd.inscriptions().inscriptions.map(\.id),
             try bothRev.inscriptions().inscriptions.map(\.id)
