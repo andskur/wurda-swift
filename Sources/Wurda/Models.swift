@@ -519,6 +519,7 @@ public struct ReviewInfo: Codable, Sendable, Equatable {
 public enum SearchMatchKindKind: Codable, Sendable, Equatable, Hashable {
     case headword
     case headwordExact
+    case headwordVariant
     case headwordPrefix
     case headwordTypo
     case gloss
@@ -529,6 +530,7 @@ public enum SearchMatchKindKind: Codable, Sendable, Equatable, Hashable {
         switch self {
         case .headword: return "headword"
         case .headwordExact: return "headword_exact"
+        case .headwordVariant: return "headword_variant"
         case .headwordPrefix: return "headword_prefix"
         case .headwordTypo: return "headword_typo"
         case .gloss: return "gloss"
@@ -541,6 +543,7 @@ public enum SearchMatchKindKind: Codable, Sendable, Equatable, Hashable {
         switch rawValue {
         case "headword": self = .headword
         case "headword_exact": self = .headwordExact
+        case "headword_variant": self = .headwordVariant
         case "headword_prefix": self = .headwordPrefix
         case "headword_typo": self = .headwordTypo
         case "gloss": self = .gloss

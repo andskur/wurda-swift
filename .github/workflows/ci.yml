@@ -14,7 +14,7 @@ permissions:
   contents: read
 
 env:
-  WURDA_REF: "863878c5b579b37189882417696d21fd0c151550" # OLD-FRISIAN-STAGE-DEP
+  WURDA_REF: "bf6caf0e1c925b949bd2ba610d094561b4cc4b77" # OLD-FRISIAN-STAGE-DEP
 
 jobs:
   checks:
