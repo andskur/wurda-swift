@@ -35,7 +35,7 @@ final class WurdaDemoTests: XCTestCase {
         let wurda = try openBundledWurda()
         let info = try wurda.info()
         // Confirms Xcode linked the pinned XCFramework rather than an older release.
-        XCTAssertEqual(info.alphabetRulePackVersion, "2026.12.10")
+        XCTAssertEqual(info.alphabetRulePackVersion, "2026.12.11")
 
         let hits = try wurda.search(SearchRequest(query: "wolf", language: "gem-pro", mode: .auto, limit: 3, typos: true))
         XCTAssertEqual(hits.hits.count, 3)
@@ -59,7 +59,7 @@ final class WurdaDemoTests: XCTestCase {
     func testCatalogListsLanguagesAndVariants() throws {
         let wurda = try openBundledWurda()
         let catalog = try wurda.catalog()
-        XCTAssertEqual(catalog.languages.map(\.code), ["gem-pro", "got", "non"])
+        XCTAssertEqual(Set(catalog.languages.map(\.code)), ["gem-pro", "non", "got", "ang"])
 
         let oldNorse = try XCTUnwrap(catalog.language("non"))
         XCTAssertEqual(oldNorse.defaultVariant?.pairingId, "non.younger-futhark.long-branch")
