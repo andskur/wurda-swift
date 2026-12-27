@@ -203,6 +203,21 @@ Measured with `WurdaDemoTests.testMeasureOpenTimeAndMemory` (5 runs for median o
 
 The signed Gothic and Old English packs are verified like the other lexicon packs.
 
+### Inscription photos
+
+`InscriptionPhotos` reads the photo collection built in `wurda-inscriptions` (a folder with `photos.json` and WebP files). It is a separate download; this package does not contain it.
+
+```swift
+let photos = try InscriptionPhotos(folder: photosFolder)
+for photo in photos.photos(for: "dr-207") {
+    print(photo.credit, photo.sourceURL, photos.fileURL(for: photo) as Any)
+}
+```
+
+Some pictures from Wikimedia Commons are not in the folder. For these `fileURL(for:)` is `nil`, and `photo.remoteURL` is the address to load them from.
+
+Every picture has its own licence. Show `credit` next to it, with links to `licenceURL` and `sourceURL`.
+
 ## Licences and Attribution
 
 - **Code** (`wurda` and `wurda-swift`): MPL-2.0.
