@@ -242,7 +242,7 @@
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 			shellPath = /bin/sh;
-			shellScript = "PACK_DIR=\"${SRCROOT}/Resources\"\nDEST=\"${TARGET_BUILD_DIR}/${UNLOCALIZED_RESOURCES_FOLDER_PATH}\"\nmkdir -p \"${DEST}\"\nif [ -d \"${PACK_DIR}\" ]; then\n  for f in \"${PACK_DIR}\"/*.wpk \"${PACK_DIR}\"/*.wpk.minisig; do\n    if [ -f \"$f\" ]; then\n      cp -f \"$f\" \"${DEST}/\"\n    fi\n  done\nfi\n";
+			shellScript = "PACK_DIR=\"${SRCROOT}/Resources\"\nDEST=\"${TARGET_BUILD_DIR}/${UNLOCALIZED_RESOURCES_FOLDER_PATH}\"\nmkdir -p \"${DEST}\"\nif [ -d \"${PACK_DIR}\" ]; then\n  for f in \"${PACK_DIR}\"/*.wpk; do\n    if [ -f \"$f\" ]; then\n      base=\"$(basename \"$f\")\"\n      if [ -f \"${f}.minisig\" ]; then\n        cp -f \"$f\" \"${DEST}/\"\n        cp -f \"${f}.minisig\" \"${DEST}/\"\n      elif [ \"${CONFIGURATION}\" = \"Debug\" ]; then\n        cp -f \"$f\" \"${DEST}/\"\n      else\n        rm -f \"${DEST}/${base}\" \"${DEST}/${base}.minisig\"\n      fi\n    fi\n  done\nfi\n";
 		};
 		AC0000020000000000000001 /* Copy Signed Packs */ = {
 			isa = PBXShellScriptBuildPhase;
@@ -257,7 +257,7 @@
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 			shellPath = /bin/sh;
-			shellScript = "PACK_DIR=\"${SRCROOT}/Resources\"\nDEST=\"${TARGET_BUILD_DIR}/${UNLOCALIZED_RESOURCES_FOLDER_PATH}\"\nmkdir -p \"${DEST}\"\nif [ -d \"${PACK_DIR}\" ]; then\n  for f in \"${PACK_DIR}\"/*.wpk \"${PACK_DIR}\"/*.wpk.minisig; do\n    if [ -f \"$f\" ]; then\n      cp -f \"$f\" \"${DEST}/\"\n    fi\n  done\nfi\n";
+			shellScript = "PACK_DIR=\"${SRCROOT}/Resources\"\nDEST=\"${TARGET_BUILD_DIR}/${UNLOCALIZED_RESOURCES_FOLDER_PATH}\"\nmkdir -p \"${DEST}\"\nif [ -d \"${PACK_DIR}\" ]; then\n  for f in \"${PACK_DIR}\"/*.wpk; do\n    if [ -f \"$f\" ]; then\n      base=\"$(basename \"$f\")\"\n      if [ -f \"${f}.minisig\" ]; then\n        cp -f \"$f\" \"${DEST}/\"\n        cp -f \"${f}.minisig\" \"${DEST}/\"\n      elif [ \"${CONFIGURATION}\" = \"Debug\" ]; then\n        cp -f \"$f\" \"${DEST}/\"\n      else\n        rm -f \"${DEST}/${base}\" \"${DEST}/${base}.minisig\"\n      fi\n    fi\n  done\nfi\n";
 		};
 /* End PBXShellScriptBuildPhase section */
 
@@ -307,6 +307,7 @@
 				CLANG_ENABLE_MODULES = YES;
 				ENABLE_USER_SCRIPT_SANDBOXING = NO;
 				ONLY_ACTIVE_ARCH = YES;
+				SWIFT_ACTIVE_COMPILATION_CONDITIONS = DEBUG;
 				SWIFT_VERSION = 6.0;
 			};
 			name = Debug;
