@@ -23,7 +23,7 @@ permissions:
   actions: read
 
 env:
-  WURDA_TAG: "v0.13.0"
+  WURDA_TAG: "v0.14.0"
 
 jobs:
   schedule-gate:
