@@ -4817,6 +4817,7 @@ public struct Attestation: Codable, Sendable, Equatable {
     public let sources: [AttestationSource]
     public let transliteration: String?
     public let runes: String?
+    public let runesReason: String?
     public let tokenSpan: Span?
     public let tokenRunesSpan: Span?
     public let corpus: String?
@@ -4844,6 +4845,7 @@ public struct Attestation: Codable, Sendable, Equatable {
         sources: [AttestationSource],
         transliteration: String? = nil,
         runes: String? = nil,
+        runesReason: String? = nil,
         tokenSpan: Span? = nil,
         tokenRunesSpan: Span? = nil,
         corpus: String? = nil,
@@ -4870,6 +4872,7 @@ public struct Attestation: Codable, Sendable, Equatable {
         self.sources = sources
         self.transliteration = transliteration
         self.runes = runes
+        self.runesReason = runesReason
         self.tokenSpan = tokenSpan
         self.tokenRunesSpan = tokenRunesSpan
         self.corpus = corpus
@@ -4898,6 +4901,7 @@ public struct Attestation: Codable, Sendable, Equatable {
         case sources
         case transliteration
         case runes
+        case runesReason = "runes_reason"
         case tokenSpan = "token_span"
         case tokenRunesSpan = "token_runes_span"
         case corpus
@@ -4927,6 +4931,7 @@ public struct Attestation: Codable, Sendable, Equatable {
         self.sources = try container.decode([AttestationSource].self, forKey: .sources)
         self.transliteration = try container.decodeIfPresent(String.self, forKey: .transliteration)
         self.runes = try container.decodeIfPresent(String.self, forKey: .runes)
+        self.runesReason = try container.decodeIfPresent(String.self, forKey: .runesReason)
         self.tokenSpan = try container.decodeIfPresent(Span.self, forKey: .tokenSpan)
         self.tokenRunesSpan = try container.decodeIfPresent(Span.self, forKey: .tokenRunesSpan)
         self.corpus = try container.decodeIfPresent(String.self, forKey: .corpus)
@@ -4956,6 +4961,7 @@ public struct Attestation: Codable, Sendable, Equatable {
         try container.encode(sources, forKey: .sources)
         try container.encodeIfPresent(transliteration, forKey: .transliteration)
         try container.encodeIfPresent(runes, forKey: .runes)
+        try container.encodeIfPresent(runesReason, forKey: .runesReason)
         try container.encodeIfPresent(tokenSpan, forKey: .tokenSpan)
         try container.encodeIfPresent(tokenRunesSpan, forKey: .tokenRunesSpan)
         try container.encodeIfPresent(corpus, forKey: .corpus)
@@ -5658,6 +5664,7 @@ public struct InscriptionResult: Codable, Sendable, Equatable {
     public let runeVariant: [String]?
     public let runeTypesRaw: String?
     public let runesNote: String?
+    public let runesReason: String?
     public let photos: [String: CLIInscriptionPhotoEntry]?
 
     public init(
@@ -5685,6 +5692,7 @@ public struct InscriptionResult: Codable, Sendable, Equatable {
         runeVariant: [String]? = nil,
         runeTypesRaw: String? = nil,
         runesNote: String? = nil,
+        runesReason: String? = nil,
         photos: [String: CLIInscriptionPhotoEntry]? = nil
     ) {
         self.id = id
@@ -5711,6 +5719,7 @@ public struct InscriptionResult: Codable, Sendable, Equatable {
         self.runeVariant = runeVariant
         self.runeTypesRaw = runeTypesRaw
         self.runesNote = runesNote
+        self.runesReason = runesReason
         self.photos = photos
     }
 
@@ -5739,6 +5748,7 @@ public struct InscriptionResult: Codable, Sendable, Equatable {
         case runeVariant = "rune_variant"
         case runeTypesRaw = "rune_types_raw"
         case runesNote = "runes_note"
+        case runesReason = "runes_reason"
         case photos
     }
 
@@ -5768,6 +5778,7 @@ public struct InscriptionResult: Codable, Sendable, Equatable {
         self.runeVariant = try container.decodeIfPresent([String].self, forKey: .runeVariant)
         self.runeTypesRaw = try container.decodeIfPresent(String.self, forKey: .runeTypesRaw)
         self.runesNote = try container.decodeIfPresent(String.self, forKey: .runesNote)
+        self.runesReason = try container.decodeIfPresent(String.self, forKey: .runesReason)
         self.photos = try container.decodeIfPresent([String: CLIInscriptionPhotoEntry].self, forKey: .photos)
     }
 
@@ -5797,6 +5808,7 @@ public struct InscriptionResult: Codable, Sendable, Equatable {
         try container.encodeIfPresent(runeVariant, forKey: .runeVariant)
         try container.encodeIfPresent(runeTypesRaw, forKey: .runeTypesRaw)
         try container.encodeIfPresent(runesNote, forKey: .runesNote)
+        try container.encodeIfPresent(runesReason, forKey: .runesReason)
         try container.encodeIfPresent(photos, forKey: .photos)
     }
 }
@@ -5977,6 +5989,7 @@ public struct InscriptionSummary: Codable, Sendable, Equatable {
     public let dating: InscriptionDatingInfo
     public let transliteration: String
     public let runes: String?
+    public let runesReason: String?
     public let attestsCount: Int
     public let runeVariant: [String]?
     public let corpus: String?
@@ -5996,6 +6009,7 @@ public struct InscriptionSummary: Codable, Sendable, Equatable {
         dating: InscriptionDatingInfo,
         transliteration: String,
         runes: String?,
+        runesReason: String? = nil,
         attestsCount: Int,
         runeVariant: [String]? = nil,
         corpus: String? = nil,
@@ -6014,6 +6028,7 @@ public struct InscriptionSummary: Codable, Sendable, Equatable {
         self.dating = dating
         self.transliteration = transliteration
         self.runes = runes
+        self.runesReason = runesReason
         self.attestsCount = attestsCount
         self.runeVariant = runeVariant
         self.corpus = corpus
@@ -6034,6 +6049,7 @@ public struct InscriptionSummary: Codable, Sendable, Equatable {
         case dating
         case transliteration
         case runes
+        case runesReason = "runes_reason"
         case attestsCount = "attests_count"
         case runeVariant = "rune_variant"
         case corpus
@@ -6055,6 +6071,7 @@ public struct InscriptionSummary: Codable, Sendable, Equatable {
         self.dating = try container.decode(InscriptionDatingInfo.self, forKey: .dating)
         self.transliteration = try container.decode(String.self, forKey: .transliteration)
         self.runes = try container.decodeIfPresent(String.self, forKey: .runes)
+        self.runesReason = try container.decodeIfPresent(String.self, forKey: .runesReason)
         self.attestsCount = try container.decode(Int.self, forKey: .attestsCount)
         self.runeVariant = try container.decodeIfPresent([String].self, forKey: .runeVariant)
         self.corpus = try container.decodeIfPresent(String.self, forKey: .corpus)
@@ -6076,6 +6093,7 @@ public struct InscriptionSummary: Codable, Sendable, Equatable {
         try container.encode(dating, forKey: .dating)
         try container.encode(transliteration, forKey: .transliteration)
         try container.encode(runes, forKey: .runes)
+        try container.encodeIfPresent(runesReason, forKey: .runesReason)
         try container.encode(attestsCount, forKey: .attestsCount)
         try container.encodeIfPresent(runeVariant, forKey: .runeVariant)
         try container.encodeIfPresent(corpus, forKey: .corpus)

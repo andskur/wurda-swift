@@ -1362,4 +1362,52 @@ final class WurdaTests: XCTestCase {
         let k = try wurda.kennings("fé")
         XCTAssertEqual(k.items.map(\.normalised), ["frænda róg", "flæðar viti", "grafseiðs gata"])
     }
+
+    func testRunesReasonDecodingOnEmptyInscriptionModels() throws {
+        let summaryJSON = """
+        {
+          "id": "n-b459",
+          "signum": "N B459",
+          "find_place": { "place": null, "parish": null, "district": null, "province": null, "country": "NO", "region": null, "raw": null, "coords": null },
+          "object_type_sv": null,
+          "object_type_en": null,
+          "dating": { "text": "medieval", "period": "medieval", "year_from": null, "year_to": null },
+          "transliteration": "{BIOM^N}",
+          "runes": null,
+          "runes_reason": "contains_latin_letters",
+          "attests_count": 0,
+          "corpus": "medieval",
+          "corpus_label": "Medieval"
+        }
+        """
+        let summary = try JSONDecoder().decode(InscriptionSummary.self, from: Data(summaryJSON.utf8))
+        XCTAssertNil(summary.runes)
+        XCTAssertEqual(summary.runesReason, "contains_latin_letters")
+
+        let legacySummaryJSON = summaryJSON.replacingOccurrences(of: "\n  \"runes_reason\": \"contains_latin_letters\",", with: "")
+        let legacySummary = try JSONDecoder().decode(InscriptionSummary.self, from: Data(legacySummaryJSON.utf8))
+        XCTAssertNil(legacySummary.runesReason)
+    }
+
+    func testFullRundataRunesWhenVikingPackConfigured() throws {
+        let nonURL = try Self.oldNorsePackURL()
+        let vikingURL = try Self.packURL("viking-age", envOverride: "WURDA_VIKING_PACK")
+        let wurda = try Wurda(lexicons: [nonURL], inscriptions: [vikingURL], verify: .developmentOnly)
+
+        let u19 = try wurda.inscription("u-19")
+        XCTAssertEqual(
+            u19.runes,
+            "᛬ ᚠᚱᛂᚤᛋᛏᛁᚾ ᛬ ᚱᛂᛁᛋᛏᛁ ᛬ ᛋᛏᛂᛁᚾ ᛬ ᚦᛂᚾᛋᛅ ᛬ ᛂᚠᛏᛁᛦ ᛬ ᚼᛅᚦᛋᚴᛅ ᛬ ᚠᛅᚦᚢᚱ ᛋᛁᚾ ᛬"
+        )
+        XCTAssertNil(u19.runesReason)
+        XCTAssertTrue(u19.runesNote?.contains("dotted runes") == true)
+
+        let ir1 = try wurda.inscription("ir-1")
+        XCTAssertEqual(ir1.runes, "ᛏᚬᛘᚾᛅᛚ ᛋᛂᛚᛋᚼᚬᚠᚬᚦ ᛅ ᛋᚬᛂᚱᚦ ᚦᛂᛏᛅ")
+
+        let list = try wurda.inscriptions()
+        let emptyRows = list.inscriptions.filter { $0.runes == nil }
+        XCTAssertFalse(emptyRows.isEmpty)
+        XCTAssertTrue(emptyRows.allSatisfy { $0.runesReason == "no_certain_runes" || $0.runesReason == "contains_latin_letters" })
+    }
 }
