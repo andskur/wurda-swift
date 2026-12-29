@@ -109,21 +109,26 @@ run_attempt() {
   return "${rc}"
 }
 
-echo "==> Waiting for simulator ${SIM_ID} to finish booting"
-xcrun simctl bootstatus "${SIM_ID}" -b
+booted_devices="$(xcrun simctl list devices booted 2>/dev/null || true)"
+if [[ "${booted_devices}" == *"(${SIM_ID})"* ]]; then
+  echo "==> Simulator ${SIM_ID} is already booted"
+else
+  echo "==> Waiting for simulator ${SIM_ID} to finish booting"
+  xcrun simctl bootstatus "${SIM_ID}" -b
+fi
 
 if run_attempt "attempt1"; then
   exit 0
 fi
 
-LAUNCH_PATTERN="Failed to launch app|Timed out waiting for AX loaded notification|Failed to install or launch the test runner"
+LAUNCH_PATTERN="Failed to launch app|Timed out waiting for AX loaded notification|Failed to install or launch the test runner|The test runner hung before establishing connection"
 if grep -E -q "${LAUNCH_PATTERN}" "${RESULT_DIR}/xcodebuild-attempt1.log"; then
   msg="[${LABEL}] Simulator runner launch failure detected; rebooting ${SIM_ID} and retrying test-without-building once."
   echo "::warning::${msg}"
   if [[ -n "${GITHUB_STEP_SUMMARY:-}" ]]; then
     echo "- Warning: ${msg}" >> "${GITHUB_STEP_SUMMARY}"
   fi
-  xcrun simctl shutdown "${SIM_ID}" || true
+  xcrun simctl shutdown all || true
   xcrun simctl bootstatus "${SIM_ID}" -b
   run_attempt "attempt2"
 else
