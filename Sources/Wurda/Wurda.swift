@@ -245,6 +245,16 @@ public final class Wurda: Sendable {
         try callEncoded("write", request)
     }
 
+    /// Lists Rundata bindrune combinations and font drawing status for a script.
+    public func bindrunes(_ request: BindrunesRequest) throws -> BindrunesResult {
+        try callEncoded("bindrunes", request)
+    }
+
+    /// Convenience overload listing bindrune combinations for a script identifier.
+    public func bindrunes(_ script: String) throws -> BindrunesResult {
+        try bindrunes(BindrunesRequest(script: script))
+    }
+
     /// Reads runes into transliteration and ranked candidate readings.
     public func read(_ request: ReadRequest) throws -> ReadResult {
         try callEncoded("read", request)

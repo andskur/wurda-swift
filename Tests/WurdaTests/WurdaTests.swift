@@ -1410,4 +1410,60 @@ final class WurdaTests: XCTestCase {
         XCTAssertFalse(emptyRows.isEmpty)
         XCTAssertTrue(emptyRows.allSatisfy { $0.runesReason == "no_certain_runes" || $0.runesReason == "contains_latin_letters" })
     }
+
+    func testBindrunesListWriteReadAndRefusal() throws {
+        let wurda = try Self.openRealPacks()
+
+        let ef = try wurda.bindrunes("elder-futhark")
+        XCTAssertEqual(ef.script, "elder-futhark")
+        XCTAssertEqual(ef.combinations.count, 29)
+        XCTAssertEqual(ef.source.database, "Samnordisk runtextdatabas (Rundata)")
+        XCTAssertEqual(ef.source.licence, "ODbL 1.0")
+
+        let med = try wurda.bindrunes(BindrunesRequest(script: "medieval-runes"))
+        XCTAssertEqual(med.script, "medieval-runes")
+        XCTAssertEqual(med.combinations.count, 295)
+        XCTAssertTrue(med.combinations.contains(where: { $0.runes == "ᛆᚱ" && $0.drawn }))
+
+        XCTAssertThrowsError(try wurda.bindrunes("unknown-script")) { error in
+            guard let wurdaError = error as? WurdaError else {
+                XCTFail("Expected WurdaError, got \(error)")
+                return
+            }
+            XCTAssertEqual(wurdaError.code, .unknownScript)
+        }
+
+        let written = try wurda.write(
+            WriteRequest(
+                textOrId: "Sigurðr ok Arnar",
+                pairing: "non.medieval-runes",
+                separator: .space,
+                bindrunes: true
+            )
+        )
+        XCTAssertEqual(written.text, "ᛌᛁᚵᚢᚱᚦᚱ ᚮ\u{200D}ᚴ ᛆ\u{200D}ᚱᚿᛆ\u{200D}ᚱ")
+        XCTAssertEqual(written.label.kind, .reconstructed)
+
+        let unsupported = ["non.younger-futhark.staveless", "ang.futhorc", "ofs.anglo-frisian-futhorc", "got.gothic"]
+        for pairing in unsupported {
+            XCTAssertThrowsError(
+                try wurda.write(WriteRequest(textOrId: "a", pairing: pairing, bindrunes: true)),
+                "Expected pairing \(pairing) to refuse bindrunes"
+            ) { error in
+                guard let wurdaError = error as? WurdaError else {
+                    XCTFail("Expected WurdaError for \(pairing), got \(error)")
+                    return
+                }
+                XCTAssertEqual(wurdaError.code, .invalidInput)
+            }
+        }
+
+        let plainRead = try wurda.read(ReadRequest(runes: "ᛆᚱ", pairing: "non.medieval-runes"))
+        let joinedRead = try wurda.read(ReadRequest(runes: "ᛆ\u{200D}ᚱ", pairing: "non.medieval-runes"))
+        XCTAssertEqual(joinedRead.transliteration, plainRead.transliteration)
+
+        let plainTranslit = try wurda.transliterate(TranslitRequest(text: "ᛆᚱ", script: "medieval-runes"))
+        let joinedTranslit = try wurda.transliterate(TranslitRequest(text: "ᛆ\u{200D}ᚱ", script: "medieval-runes"))
+        XCTAssertEqual(joinedTranslit.output, plainTranslit.output)
+    }
 }
