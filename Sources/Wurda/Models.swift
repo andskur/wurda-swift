@@ -10385,6 +10385,579 @@ public struct BuildRuneLoreResult: Codable, Sendable, Equatable {
     }
 }
 
+public enum PronounceWordStatus: Codable, Sendable, Equatable, Hashable {
+    case pronounced
+    case undecided
+    case unknown(String)
+
+    public var rawValue: String {
+        switch self {
+        case .pronounced: return "pronounced"
+        case .undecided: return "undecided"
+        case .unknown(let raw): return raw
+        }
+    }
+
+    public init(rawValue: String) {
+        switch rawValue {
+        case "pronounced": self = .pronounced
+        case "undecided": self = .undecided
+        default: self = .unknown(rawValue)
+        }
+    }
+
+    public init(from decoder: Decoder) throws {
+        let container = try decoder.singleValueContainer()
+        self.init(rawValue: try container.decode(String.self))
+    }
+
+    public func encode(to encoder: Encoder) throws {
+        var container = encoder.singleValueContainer()
+        try container.encode(rawValue)
+    }
+}
+
+public enum PronounceWordOrigin: Codable, Sendable, Equatable, Hashable {
+    case wiktionary
+    case rule
+    case undecided
+    case unknown(String)
+
+    public var rawValue: String {
+        switch self {
+        case .wiktionary: return "wiktionary"
+        case .rule: return "rule"
+        case .undecided: return "undecided"
+        case .unknown(let raw): return raw
+        }
+    }
+
+    public init(rawValue: String) {
+        switch rawValue {
+        case "wiktionary": self = .wiktionary
+        case "rule": self = .rule
+        case "undecided": self = .undecided
+        default: self = .unknown(rawValue)
+        }
+    }
+
+    public init(from decoder: Decoder) throws {
+        let container = try decoder.singleValueContainer()
+        self.init(rawValue: try container.decode(String.self))
+    }
+
+    public func encode(to encoder: Encoder) throws {
+        var container = encoder.singleValueContainer()
+        try container.encode(rawValue)
+    }
+}
+
+public struct PronounceWord: Codable, Sendable, Equatable {
+    public let word: String
+    public let status: PronounceWordStatus
+    public let ipa: String?
+    public let spokenIpa: String?
+    public let label: String
+    public let origin: PronounceWordOrigin
+    public let notes: [String]
+    public let sources: [String]
+    public let refusalRule: String?
+    public let reason: String?
+    public let resolvedLemma: String?
+    public let resolvedEntryId: String?
+    public let resolvedSlot: String?
+
+    public init(
+        word: String,
+        status: PronounceWordStatus,
+        ipa: String?,
+        spokenIpa: String?,
+        label: String,
+        origin: PronounceWordOrigin,
+        notes: [String],
+        sources: [String],
+        refusalRule: String? = nil,
+        reason: String? = nil,
+        resolvedLemma: String? = nil,
+        resolvedEntryId: String? = nil,
+        resolvedSlot: String? = nil
+    ) {
+        self.word = word
+        self.status = status
+        self.ipa = ipa
+        self.spokenIpa = spokenIpa
+        self.label = label
+        self.origin = origin
+        self.notes = notes
+        self.sources = sources
+        self.refusalRule = refusalRule
+        self.reason = reason
+        self.resolvedLemma = resolvedLemma
+        self.resolvedEntryId = resolvedEntryId
+        self.resolvedSlot = resolvedSlot
+    }
+
+    public enum CodingKeys: String, CodingKey {
+        case word
+        case status
+        case ipa
+        case spokenIpa = "spoken_ipa"
+        case label
+        case origin
+        case notes
+        case sources
+        case refusalRule = "refusal_rule"
+        case reason
+        case resolvedLemma = "resolved_lemma"
+        case resolvedEntryId = "resolved_entry_id"
+        case resolvedSlot = "resolved_slot"
+    }
+
+    public init(from decoder: Decoder) throws {
+        let container = try decoder.container(keyedBy: CodingKeys.self)
+        self.word = try container.decode(String.self, forKey: .word)
+        self.status = try container.decode(PronounceWordStatus.self, forKey: .status)
+        self.ipa = try container.decodeIfPresent(String.self, forKey: .ipa)
+        self.spokenIpa = try container.decodeIfPresent(String.self, forKey: .spokenIpa)
+        self.label = try container.decode(String.self, forKey: .label)
+        self.origin = try container.decode(PronounceWordOrigin.self, forKey: .origin)
+        self.notes = try container.decode([String].self, forKey: .notes)
+        self.sources = try container.decode([String].self, forKey: .sources)
+        self.refusalRule = try container.decodeIfPresent(String.self, forKey: .refusalRule)
+        self.reason = try container.decodeIfPresent(String.self, forKey: .reason)
+        self.resolvedLemma = try container.decodeIfPresent(String.self, forKey: .resolvedLemma)
+        self.resolvedEntryId = try container.decodeIfPresent(String.self, forKey: .resolvedEntryId)
+        self.resolvedSlot = try container.decodeIfPresent(String.self, forKey: .resolvedSlot)
+    }
+
+    public func encode(to encoder: Encoder) throws {
+        var container = encoder.container(keyedBy: CodingKeys.self)
+        try container.encode(word, forKey: .word)
+        try container.encode(status, forKey: .status)
+        try container.encode(ipa, forKey: .ipa)
+        try container.encode(spokenIpa, forKey: .spokenIpa)
+        try container.encode(label, forKey: .label)
+        try container.encode(origin, forKey: .origin)
+        try container.encode(notes, forKey: .notes)
+        try container.encode(sources, forKey: .sources)
+        try container.encodeIfPresent(refusalRule, forKey: .refusalRule)
+        try container.encodeIfPresent(reason, forKey: .reason)
+        try container.encodeIfPresent(resolvedLemma, forKey: .resolvedLemma)
+        try container.encodeIfPresent(resolvedEntryId, forKey: .resolvedEntryId)
+        try container.encodeIfPresent(resolvedSlot, forKey: .resolvedSlot)
+    }
+}
+
+public struct VoiceSpeaker: Codable, Sendable, Equatable {
+    public let name: String
+    public let sourceDataset: String
+    public let sourceLicence: String
+    public let endorsed: Bool
+
+    public init(
+        name: String,
+        sourceDataset: String,
+        sourceLicence: String,
+        endorsed: Bool
+    ) {
+        self.name = name
+        self.sourceDataset = sourceDataset
+        self.sourceLicence = sourceLicence
+        self.endorsed = endorsed
+    }
+
+    public enum CodingKeys: String, CodingKey {
+        case name
+        case sourceDataset = "source_dataset"
+        case sourceLicence = "source_licence"
+        case endorsed
+    }
+
+    public init(from decoder: Decoder) throws {
+        let container = try decoder.container(keyedBy: CodingKeys.self)
+        self.name = try container.decode(String.self, forKey: .name)
+        self.sourceDataset = try container.decode(String.self, forKey: .sourceDataset)
+        self.sourceLicence = try container.decode(String.self, forKey: .sourceLicence)
+        self.endorsed = try container.decode(Bool.self, forKey: .endorsed)
+    }
+
+    public func encode(to encoder: Encoder) throws {
+        var container = encoder.container(keyedBy: CodingKeys.self)
+        try container.encode(name, forKey: .name)
+        try container.encode(sourceDataset, forKey: .sourceDataset)
+        try container.encode(sourceLicence, forKey: .sourceLicence)
+        try container.encode(endorsed, forKey: .endorsed)
+    }
+}
+
+public enum PronounceResultOrigin: Codable, Sendable, Equatable, Hashable {
+    case wiktionary
+    case rule
+    case mixed
+    case undecided
+    case unknown(String)
+
+    public var rawValue: String {
+        switch self {
+        case .wiktionary: return "wiktionary"
+        case .rule: return "rule"
+        case .mixed: return "mixed"
+        case .undecided: return "undecided"
+        case .unknown(let raw): return raw
+        }
+    }
+
+    public init(rawValue: String) {
+        switch rawValue {
+        case "wiktionary": self = .wiktionary
+        case "rule": self = .rule
+        case "mixed": self = .mixed
+        case "undecided": self = .undecided
+        default: self = .unknown(rawValue)
+        }
+    }
+
+    public init(from decoder: Decoder) throws {
+        let container = try decoder.singleValueContainer()
+        self.init(rawValue: try container.decode(String.self))
+    }
+
+    public func encode(to encoder: Encoder) throws {
+        var container = encoder.singleValueContainer()
+        try container.encode(rawValue)
+    }
+}
+
+public struct PronounceResult: Codable, Sendable, Equatable {
+    public let input: String
+    public let language: String
+    public let label: String
+    public let ipa: String?
+    public let spokenIpa: String?
+    public let origin: PronounceResultOrigin
+    public let licence: String?
+    public let attribution: String?
+    public let words: [PronounceWord]
+    public let undecided: [PronounceWord]
+
+    public init(
+        input: String,
+        language: String,
+        label: String,
+        ipa: String?,
+        spokenIpa: String?,
+        origin: PronounceResultOrigin,
+        licence: String? = nil,
+        attribution: String? = nil,
+        words: [PronounceWord],
+        undecided: [PronounceWord]
+    ) {
+        self.input = input
+        self.language = language
+        self.label = label
+        self.ipa = ipa
+        self.spokenIpa = spokenIpa
+        self.origin = origin
+        self.licence = licence
+        self.attribution = attribution
+        self.words = words
+        self.undecided = undecided
+    }
+
+    public enum CodingKeys: String, CodingKey {
+        case input
+        case language
+        case label
+        case ipa
+        case spokenIpa = "spoken_ipa"
+        case origin
+        case licence
+        case attribution
+        case words
+        case undecided
+    }
+
+    public init(from decoder: Decoder) throws {
+        let container = try decoder.container(keyedBy: CodingKeys.self)
+        self.input = try container.decode(String.self, forKey: .input)
+        self.language = try container.decode(String.self, forKey: .language)
+        self.label = try container.decode(String.self, forKey: .label)
+        self.ipa = try container.decodeIfPresent(String.self, forKey: .ipa)
+        self.spokenIpa = try container.decodeIfPresent(String.self, forKey: .spokenIpa)
+        self.origin = try container.decode(PronounceResultOrigin.self, forKey: .origin)
+        self.licence = try container.decodeIfPresent(String.self, forKey: .licence)
+        self.attribution = try container.decodeIfPresent(String.self, forKey: .attribution)
+        self.words = try container.decode([PronounceWord].self, forKey: .words)
+        self.undecided = try container.decode([PronounceWord].self, forKey: .undecided)
+    }
+
+    public func encode(to encoder: Encoder) throws {
+        var container = encoder.container(keyedBy: CodingKeys.self)
+        try container.encode(input, forKey: .input)
+        try container.encode(language, forKey: .language)
+        try container.encode(label, forKey: .label)
+        try container.encode(ipa, forKey: .ipa)
+        try container.encode(spokenIpa, forKey: .spokenIpa)
+        try container.encode(origin, forKey: .origin)
+        try container.encodeIfPresent(licence, forKey: .licence)
+        try container.encodeIfPresent(attribution, forKey: .attribution)
+        try container.encode(words, forKey: .words)
+        try container.encode(undecided, forKey: .undecided)
+    }
+}
+
+public struct SpeakResult: Codable, Sendable, Equatable {
+    public let input: String
+    public let spokenIpa: String
+    public let label: String
+    public let out: String?
+    public let sampleRate: Int
+    public let samples: Int
+    public let durationSec: Double
+    public let notice: String
+    public let speaker: VoiceSpeaker
+
+    public init(
+        input: String,
+        spokenIpa: String,
+        label: String,
+        out: String?,
+        sampleRate: Int,
+        samples: Int,
+        durationSec: Double,
+        notice: String,
+        speaker: VoiceSpeaker
+    ) {
+        self.input = input
+        self.spokenIpa = spokenIpa
+        self.label = label
+        self.out = out
+        self.sampleRate = sampleRate
+        self.samples = samples
+        self.durationSec = durationSec
+        self.notice = notice
+        self.speaker = speaker
+    }
+
+    public enum CodingKeys: String, CodingKey {
+        case input
+        case spokenIpa = "spoken_ipa"
+        case label
+        case out
+        case sampleRate = "sample_rate"
+        case samples
+        case durationSec = "duration_sec"
+        case notice
+        case speaker
+    }
+
+    public init(from decoder: Decoder) throws {
+        let container = try decoder.container(keyedBy: CodingKeys.self)
+        self.input = try container.decode(String.self, forKey: .input)
+        self.spokenIpa = try container.decode(String.self, forKey: .spokenIpa)
+        self.label = try container.decode(String.self, forKey: .label)
+        self.out = try container.decodeIfPresent(String.self, forKey: .out)
+        self.sampleRate = try container.decode(Int.self, forKey: .sampleRate)
+        self.samples = try container.decode(Int.self, forKey: .samples)
+        self.durationSec = try container.decode(Double.self, forKey: .durationSec)
+        self.notice = try container.decode(String.self, forKey: .notice)
+        self.speaker = try container.decode(VoiceSpeaker.self, forKey: .speaker)
+    }
+
+    public func encode(to encoder: Encoder) throws {
+        var container = encoder.container(keyedBy: CodingKeys.self)
+        try container.encode(input, forKey: .input)
+        try container.encode(spokenIpa, forKey: .spokenIpa)
+        try container.encode(label, forKey: .label)
+        try container.encode(out, forKey: .out)
+        try container.encode(sampleRate, forKey: .sampleRate)
+        try container.encode(samples, forKey: .samples)
+        try container.encode(durationSec, forKey: .durationSec)
+        try container.encode(notice, forKey: .notice)
+        try container.encode(speaker, forKey: .speaker)
+    }
+}
+
+public struct DataInstallVoiceResult: Codable, Sendable, Equatable {
+    public let voiceId: String
+    public let packVersion: String
+    public let path: String
+    public let files: [String]
+    public let manifestSha256: String
+    public let notice: String
+    public let speaker: VoiceSpeaker
+
+    public init(
+        voiceId: String,
+        packVersion: String,
+        path: String,
+        files: [String],
+        manifestSha256: String,
+        notice: String,
+        speaker: VoiceSpeaker
+    ) {
+        self.voiceId = voiceId
+        self.packVersion = packVersion
+        self.path = path
+        self.files = files
+        self.manifestSha256 = manifestSha256
+        self.notice = notice
+        self.speaker = speaker
+    }
+
+    public enum CodingKeys: String, CodingKey {
+        case voiceId = "voice_id"
+        case packVersion = "pack_version"
+        case path
+        case files
+        case manifestSha256 = "manifest_sha256"
+        case notice
+        case speaker
+    }
+
+    public init(from decoder: Decoder) throws {
+        let container = try decoder.container(keyedBy: CodingKeys.self)
+        self.voiceId = try container.decode(String.self, forKey: .voiceId)
+        self.packVersion = try container.decode(String.self, forKey: .packVersion)
+        self.path = try container.decode(String.self, forKey: .path)
+        self.files = try container.decode([String].self, forKey: .files)
+        self.manifestSha256 = try container.decode(String.self, forKey: .manifestSha256)
+        self.notice = try container.decode(String.self, forKey: .notice)
+        self.speaker = try container.decode(VoiceSpeaker.self, forKey: .speaker)
+    }
+
+    public func encode(to encoder: Encoder) throws {
+        var container = encoder.container(keyedBy: CodingKeys.self)
+        try container.encode(voiceId, forKey: .voiceId)
+        try container.encode(packVersion, forKey: .packVersion)
+        try container.encode(path, forKey: .path)
+        try container.encode(files, forKey: .files)
+        try container.encode(manifestSha256, forKey: .manifestSha256)
+        try container.encode(notice, forKey: .notice)
+        try container.encode(speaker, forKey: .speaker)
+    }
+}
+
+public struct BindruneCombination: Codable, Sendable, Equatable {
+    public let runes: String
+    public let letters: String
+    public let finds: Int
+    public let drawn: Bool
+
+    public init(
+        runes: String,
+        letters: String,
+        finds: Int,
+        drawn: Bool
+    ) {
+        self.runes = runes
+        self.letters = letters
+        self.finds = finds
+        self.drawn = drawn
+    }
+
+    public enum CodingKeys: String, CodingKey {
+        case runes
+        case letters
+        case finds
+        case drawn
+    }
+
+    public init(from decoder: Decoder) throws {
+        let container = try decoder.container(keyedBy: CodingKeys.self)
+        self.runes = try container.decode(String.self, forKey: .runes)
+        self.letters = try container.decode(String.self, forKey: .letters)
+        self.finds = try container.decode(Int.self, forKey: .finds)
+        self.drawn = try container.decode(Bool.self, forKey: .drawn)
+    }
+
+    public func encode(to encoder: Encoder) throws {
+        var container = encoder.container(keyedBy: CodingKeys.self)
+        try container.encode(runes, forKey: .runes)
+        try container.encode(letters, forKey: .letters)
+        try container.encode(finds, forKey: .finds)
+        try container.encode(drawn, forKey: .drawn)
+    }
+}
+
+public struct BindrunesSource: Codable, Sendable, Equatable {
+    public let database: String
+    public let institution: String
+    public let licence: String
+    public let note: String
+
+    public init(
+        database: String,
+        institution: String,
+        licence: String,
+        note: String
+    ) {
+        self.database = database
+        self.institution = institution
+        self.licence = licence
+        self.note = note
+    }
+
+    public enum CodingKeys: String, CodingKey {
+        case database
+        case institution
+        case licence
+        case note
+    }
+
+    public init(from decoder: Decoder) throws {
+        let container = try decoder.container(keyedBy: CodingKeys.self)
+        self.database = try container.decode(String.self, forKey: .database)
+        self.institution = try container.decode(String.self, forKey: .institution)
+        self.licence = try container.decode(String.self, forKey: .licence)
+        self.note = try container.decode(String.self, forKey: .note)
+    }
+
+    public func encode(to encoder: Encoder) throws {
+        var container = encoder.container(keyedBy: CodingKeys.self)
+        try container.encode(database, forKey: .database)
+        try container.encode(institution, forKey: .institution)
+        try container.encode(licence, forKey: .licence)
+        try container.encode(note, forKey: .note)
+    }
+}
+
+public struct BindrunesResult: Codable, Sendable, Equatable {
+    public let script: String
+    public let combinations: [BindruneCombination]
+    public let source: BindrunesSource
+
+    public init(
+        script: String,
+        combinations: [BindruneCombination],
+        source: BindrunesSource
+    ) {
+        self.script = script
+        self.combinations = combinations
+        self.source = source
+    }
+
+    public enum CodingKeys: String, CodingKey {
+        case script
+        case combinations
+        case source
+    }
+
+    public init(from decoder: Decoder) throws {
+        let container = try decoder.container(keyedBy: CodingKeys.self)
+        self.script = try container.decode(String.self, forKey: .script)
+        self.combinations = try container.decode([BindruneCombination].self, forKey: .combinations)
+        self.source = try container.decode(BindrunesSource.self, forKey: .source)
+    }
+
+    public func encode(to encoder: Encoder) throws {
+        var container = encoder.container(keyedBy: CodingKeys.self)
+        try container.encode(script, forKey: .script)
+        try container.encode(combinations, forKey: .combinations)
+        try container.encode(source, forKey: .source)
+    }
+}
+
 // MARK: - Request Models
 
 public enum SearchMode: Codable, Sendable, Equatable, Hashable {
@@ -10819,6 +11392,7 @@ public struct WriteRequest: Codable, Sendable, Equatable {
     public let direction: Direction?
     public let maxAlternatives: Int?
     public let trace: Bool?
+    public let bindrunes: Bool?
 
     public init(
         textOrId: String,
@@ -10827,7 +11401,8 @@ public struct WriteRequest: Codable, Sendable, Equatable {
         separator: Separator? = nil,
         direction: Direction? = nil,
         maxAlternatives: Int? = nil,
-        trace: Bool? = nil
+        trace: Bool? = nil,
+        bindrunes: Bool? = nil
     ) {
         self.textOrId = textOrId
         self.slot = slot
@@ -10836,6 +11411,7 @@ public struct WriteRequest: Codable, Sendable, Equatable {
         self.direction = direction
         self.maxAlternatives = maxAlternatives
         self.trace = trace
+        self.bindrunes = bindrunes
     }
 
     public enum CodingKeys: String, CodingKey {
@@ -10846,6 +11422,7 @@ public struct WriteRequest: Codable, Sendable, Equatable {
         case direction
         case maxAlternatives = "max_alternatives"
         case trace
+        case bindrunes
     }
 
     public init(from decoder: Decoder) throws {
@@ -10857,6 +11434,7 @@ public struct WriteRequest: Codable, Sendable, Equatable {
         self.direction = try container.decodeIfPresent(Direction.self, forKey: .direction)
         self.maxAlternatives = try container.decodeIfPresent(Int.self, forKey: .maxAlternatives)
         self.trace = try container.decodeIfPresent(Bool.self, forKey: .trace)
+        self.bindrunes = try container.decodeIfPresent(Bool.self, forKey: .bindrunes)
     }
 
     public func encode(to encoder: Encoder) throws {
@@ -10868,6 +11446,7 @@ public struct WriteRequest: Codable, Sendable, Equatable {
         try container.encodeIfPresent(direction, forKey: .direction)
         try container.encodeIfPresent(maxAlternatives, forKey: .maxAlternatives)
         try container.encodeIfPresent(trace, forKey: .trace)
+        try container.encodeIfPresent(bindrunes, forKey: .bindrunes)
     }
 }
 
@@ -11324,6 +11903,28 @@ public struct PoemRequest: Codable, Sendable, Equatable {
     public func encode(to encoder: Encoder) throws {
         var container = encoder.container(keyedBy: CodingKeys.self)
         try container.encodeIfPresent(id, forKey: .id)
+    }
+}
+
+public struct BindrunesRequest: Codable, Sendable, Equatable {
+    public let script: String
+
+    public init(script: String) {
+        self.script = script
+    }
+
+    public enum CodingKeys: String, CodingKey {
+        case script
+    }
+
+    public init(from decoder: Decoder) throws {
+        let container = try decoder.container(keyedBy: CodingKeys.self)
+        self.script = try container.decode(String.self, forKey: .script)
+    }
+
+    public func encode(to encoder: Encoder) throws {
+        var container = encoder.container(keyedBy: CodingKeys.self)
+        try container.encode(script, forKey: .script)
     }
 }
 
