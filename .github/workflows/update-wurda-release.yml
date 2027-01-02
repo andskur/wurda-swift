@@ -32,9 +32,9 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          tag="$(gh api repos/andskur/wurda/releases/latest --jq '.tag_name')"
+          tag="$(gh api repos/wurdanet/wurda/releases/latest --jq '.tag_name')"
           echo "Latest wurda tag: ${tag}"
-          sha_url="https://github.com/andskur/wurda/releases/download/${tag}/WurdaFFI.xcframework.zip.sha256"
+          sha_url="https://github.com/wurdanet/wurda/releases/download/${tag}/WurdaFFI.xcframework.zip.sha256"
           if ! sha_line="$(curl --fail --location --silent --show-error "${sha_url}")"; then
             echo "Release ${tag} does not include WurdaFFI.xcframework.zip.sha256; skipping."
             echo "changed=false" >> "$GITHUB_OUTPUT"
@@ -45,15 +45,15 @@ jobs:
             echo "::error::Invalid SHA-256 checksum: ${sha_line}" >&2
             exit 1
           fi
-          zip_url="https://github.com/andskur/wurda/releases/download/${tag}/WurdaFFI.xcframework.zip"
-          current_url="$(grep -oE 'https://github\.com/andskur/wurda/releases/download/[^"]+/WurdaFFI\.xcframework\.zip' Package.swift || true)"
+          zip_url="https://github.com/wurdanet/wurda/releases/download/${tag}/WurdaFFI.xcframework.zip"
+          current_url="$(grep -oE 'https://github\.com/wurdanet/wurda/releases/download/[^"]+/WurdaFFI\.xcframework\.zip' Package.swift || true)"
           current_sum="$(grep -oE 'checksum: "[0-9a-f]{64}"' Package.swift | grep -oE '[0-9a-f]{64}' || true)"
           if [[ "${current_url}" == "${zip_url}" && "${current_sum}" == "${checksum}" ]]; then
             echo "Package.swift already points at ${tag}."
             echo "changed=false" >> "$GITHUB_OUTPUT"
             exit 0
           fi
-          raw_base="https://raw.githubusercontent.com/andskur/wurda/${tag}"
+          raw_base="https://raw.githubusercontent.com/wurdanet/wurda/${tag}"
           curl --fail --location --silent --show-error \
             "${raw_base}/swift/generated/wurda_ffi.swift" \
             --output Sources/Wurda/wurda_ffi.swift
@@ -74,7 +74,7 @@ jobs:
           pkg = "Package.swift"
           text = open(pkg).read()
           text = re.sub(
-              r'url: "https://github\.com/andskur/wurda/releases/download/[^"]+/WurdaFFI\.xcframework\.zip"',
+              r'url: "https://github\.com/wurdanet/wurda/releases/download/[^"]+/WurdaFFI\.xcframework\.zip"',
               f'url: "{zip_url}"',
               text,
           )
