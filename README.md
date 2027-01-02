@@ -22,7 +22,7 @@ Add the package in Xcode or in `Package.swift`:
 
 ```swift
 dependencies: [
-    .package(url: "https://github.com/andskur/wurda-swift", from: "0.12.0"),
+    .package(url: "https://github.com/wurdanet/wurda-swift", from: "0.12.0"),
 ]
 ```
 

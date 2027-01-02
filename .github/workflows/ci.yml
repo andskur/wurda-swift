@@ -116,7 +116,7 @@ jobs:
 
       - name: Check generated Models.swift, schemas, and wurda_ffi.swift
         run: |
-          raw_base="https://raw.githubusercontent.com/andskur/wurda/${WURDA_TAG}"
+          raw_base="https://raw.githubusercontent.com/wurdanet/wurda/${WURDA_TAG}"
           curl --fail --location --silent --show-error \
             "${raw_base}/schemas/cli/envelope.schema.json" \
             --output /tmp/upstream_envelope.schema.json
@@ -145,7 +145,7 @@ jobs:
 
       - name: Check if identical tree already passed
         id: green
-        uses: andskur/wurda-ci/.github/actions/already-green@66631040a5de14f017783450a4643086d57275f0 # already-green
+        uses: wurdanet/wurda-ci/.github/actions/already-green@66631040a5de14f017783450a4643086d57275f0 # already-green
         with:
           mode: check
           job-key: swift-and-demo-xcode-27
@@ -173,13 +173,13 @@ jobs:
         run: |
           mkdir -p /tmp/wurda-ci/bin /tmp/wurda-ci/src
           curl --fail --location --silent --show-error \
-            "https://github.com/andskur/wurda/releases/download/${WURDA_TAG}/wurda-aarch64-apple-darwin.tar.xz" \
+            "https://github.com/wurdanet/wurda/releases/download/${WURDA_TAG}/wurda-aarch64-apple-darwin.tar.xz" \
             --output /tmp/wurda-ci/wurda.tar.xz
           tar -xf /tmp/wurda-ci/wurda.tar.xz -C /tmp/wurda-ci/bin
           WURDA_BIN="$(find /tmp/wurda-ci/bin -name wurda -type f | head -n 1)"
           chmod +x "${WURDA_BIN}"
           curl --fail --location --silent --show-error \
-            "https://github.com/andskur/wurda/archive/refs/tags/${WURDA_TAG}.tar.gz" \
+            "https://github.com/wurdanet/wurda/archive/refs/tags/${WURDA_TAG}.tar.gz" \
             --output /tmp/wurda-ci/wurda-src.tar.gz
           tar -xf /tmp/wurda-ci/wurda-src.tar.gz -C /tmp/wurda-ci/src
           WURDA_SRC="$(find /tmp/wurda-ci/src -maxdepth 1 -type d -name 'wurda-*' | head -n 1)"
@@ -323,7 +323,7 @@ jobs:
 
       - name: Record green marker
         if: success() && steps.green.outputs.hit != 'true'
-        uses: andskur/wurda-ci/.github/actions/already-green@66631040a5de14f017783450a4643086d57275f0 # already-green
+        uses: wurdanet/wurda-ci/.github/actions/already-green@66631040a5de14f017783450a4643086d57275f0 # already-green
         with:
           mode: record
           job-key: swift-and-demo-xcode-27

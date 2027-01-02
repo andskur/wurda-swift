@@ -1,6 +1,6 @@
 {
   "gem-pro": {
-    "repo": "andskur/wurda-lexicon-data",
+    "repo": "wurdanet/wurda-lexicon-data",
     "tag": "2026.10.01-3",
     "file": "wurda-lexicon-gem-pro-2026.10.01-3.wpk",
     "sha256": "31629cc663c1408b14a251d6878e9f76ee0de342876592b913d2a5574c0179bd",
@@ -9,7 +9,7 @@
     "demo": true
   },
   "proto-norse": {
-    "repo": "andskur/wurda-inscriptions",
+    "repo": "wurdanet/wurda-inscriptions",
     "tag": "2026.12.20-1",
     "file": "wurda-inscriptions-2026.12.20-1.wpk",
     "sha256": "feba121100ad2f19f04de0b075d487cb2fadbbfdeb17504368597ad439cea375",
@@ -18,7 +18,7 @@
     "demo": true
   },
   "continental": {
-    "repo": "andskur/wurda-inscriptions-continental",
+    "repo": "wurdanet/wurda-inscriptions-continental",
     "tag": "2026.12.27-1",
     "file": "wurda-inscriptions-continental-2026.12.27-1.wpk",
     "sha256": "e40d0a4bc5ad0e3c5ca77170bda8f2f0d4dc4b247a503d8a6c74e500c27ac5c8",
@@ -27,7 +27,7 @@
     "demo": false
   },
   "non": {
-    "repo": "andskur/wurda-lexicon-data",
+    "repo": "wurdanet/wurda-lexicon-data",
     "tag": "non-2026.12.25-4",
     "file": "wurda-lexicon-non-2026.12.25-4.wpk",
     "sha256": "0d7d8b9046f40b0cece7599d86fd523925d25d41cf927aea564eb183ca245a64",
@@ -36,7 +36,7 @@
     "demo": false
   },
   "gmq-ogt": {
-    "repo": "andskur/wurda-lexicon-data",
+    "repo": "wurdanet/wurda-lexicon-data",
     "tag": "gmq-ogt-2026.12.25-4",
     "file": "wurda-lexicon-gmq-ogt-2026.12.25-4.wpk",
     "sha256": "5a057c0e826dd998024508b45889b9d12a8788f72978df1f18f5c997a7b4c262",
@@ -45,7 +45,7 @@
     "demo": false
   },
   "viking-age": {
-    "repo": "andskur/wurda-inscriptions",
+    "repo": "wurdanet/wurda-inscriptions",
     "tag": "viking-age-2026.12.25-4",
     "file": "wurda-inscriptions-viking-age-2026.12.25-4.wpk",
     "sha256": "8c60cfcde0e633cab8e75afb1ad0ac4910e09224ad95a978d9d64b4d0a11fe09",
@@ -54,7 +54,7 @@
     "demo": false
   },
   "medieval": {
-    "repo": "andskur/wurda-inscriptions",
+    "repo": "wurdanet/wurda-inscriptions",
     "tag": "medieval-2026.12.25-4",
     "file": "wurda-inscriptions-medieval-2026.12.25-4.wpk",
     "sha256": "7fa0a02d6dc8eb174c8c8fe180922e97da0696fdda07da7bb9ac2a3526cac02b",
@@ -63,7 +63,7 @@
     "demo": false
   },
   "gotland-medieval": {
-    "repo": "andskur/wurda-inscriptions",
+    "repo": "wurdanet/wurda-inscriptions",
     "tag": "gotland-medieval-2026.12.25-4",
     "file": "wurda-inscriptions-gotland-medieval-2026.12.25-4.wpk",
     "sha256": "e0b69a7427c958a843d6b952f1bdf53c0ab7853249c29901e5ed9a28e558cced",
@@ -72,7 +72,7 @@
     "demo": false
   },
   "got": {
-    "repo": "andskur/wurda-lexicon-data",
+    "repo": "wurdanet/wurda-lexicon-data",
     "tag": "got-2026.12.26-1",
     "file": "wurda-lexicon-got-2026.12.26-1.wpk",
     "sha256": "06d4dcd86b44a581174fe0bc7e97f6a374a1e647609b771298f9ec6d7e0b413b",
@@ -81,7 +81,7 @@
     "demo": false
   },
   "ang": {
-    "repo": "andskur/wurda-lexicon-data",
+    "repo": "wurdanet/wurda-lexicon-data",
     "tag": "ang-2026.12.26-1",
     "file": "wurda-lexicon-ang-2026.12.26-1.wpk",
     "sha256": "e98392c497e488ca8d27b9da23a3214b66a0af3e851d194973a80c105f1273f6",
@@ -90,7 +90,7 @@
     "demo": false
   },
   "ofs": {
-    "repo": "andskur/wurda-lexicon-data",
+    "repo": "wurdanet/wurda-lexicon-data",
     "tag": "ofs-2026.12.26-1",
     "file": "wurda-lexicon-ofs-2026.12.26-1.wpk",
     "sha256": "aa63acb98e23f48e03b0079790e97d2e78a84a80123d6504c8b20d3757b49bb0",
@@ -99,7 +99,7 @@
     "demo": false
   },
   "rune-lore": {
-    "repo": "andskur/wurda-rune-lore",
+    "repo": "wurdanet/wurda-rune-lore",
     "tag": "2026.12.27-1",
     "file": "wurda-rune-lore-2026.12.27-1.wpk",
     "sha256": "afbac1e4be0e0010f4ffa3526660075d0c564085f3ccc2a25f4a4bddcfc61675",
